@@ -11,7 +11,7 @@ authors:
     affiliation: >-
       College of Medicine Office of Research, University of Kentucky
     email: evandamron14@gmail.com
-    # orcid: 'https://orcid.org/0000-0000-0000-0000'   # TODO: add ORCID
+    orcid: 'https://orcid.org/0009-0009-1104-3202'
 repository-code: 'https://github.com/Kentucky-Open-Science/chest-ct-foundation-model-benchmark'
 abstract: >-
   A single-protocol benchmark for chest-CT foundation models. Public and
@@ -36,6 +36,7 @@ preferred-citation:
     - given-names: Evan
       name-particle: W.
       family-names: Damron
+      orcid: 'https://orcid.org/0009-0009-1104-3202'
     - given-names: Mahmut
       name-particle: S.
       family-names: Gokmen
