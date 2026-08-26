@@ -1,0 +1,54 @@
+# Dense 3D token probes -- colipri / rex. Mirrors
+# linear_probe_model_comparison_rex.yaml; embeddings/GT from dense3d_extract/gt.
+task: "rex"
+task_type: "multi_label"
+num_classes: 14
+
+embeddings:
+  root: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/dense_3d/
+  method: "native"
+  models:
+    - colipri
+
+groundtruth:
+  root: ${oc.env:CTBENCH_OUTPUT_ROOT,./outputs}/dense3d_groundtruth/
+  task: "rex"
+  split_file: "patient_splits.json"
+
+experiment:
+  seed: 42
+  total_steps: 15000
+  eval_freq: 2500
+  batch_size: 256
+  input_dim: 864
+  save_root: ${oc.env:CTBENCH_OUTPUT_ROOT,./outputs}/dense_probes_3d_rex/
+  min_positive_samples: 5
+  probe_types:
+    - patch
+  learning_rates:
+    - 0.1
+    - 0.03
+    - 0.01
+    - 0.003
+
+rex_classes:
+  - "1a"
+  - "1b"
+  - "1c"
+  - "1d"
+  - "1e"
+  - "1f"
+  - "2a"
+  - "2b"
+  - "2c"
+  - "2d"
+  - "2e"
+  - "2f"
+  - "2g"
+  - "2h"
+
+# --- Visualization ---
+wandb:
+  project: "CT-RATE-huggingface-downloads-ModelComparison-Rex"
+  group: "model_comparison"
+  mode: "offline"

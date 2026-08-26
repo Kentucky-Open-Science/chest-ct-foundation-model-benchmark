@@ -1,0 +1,55 @@
+cff-version: 1.2.0
+title: chest-ct-foundation-model-benchmark
+message: >-
+  If you use this benchmark, its splits, or its results, please cite both this
+  repository and the paper it accompanies.
+type: software
+authors:
+  - given-names: Evan
+    name-particle: W.
+    family-names: Damron
+    affiliation: >-
+      College of Medicine Office of Research, University of Kentucky
+    email: evandamron14@gmail.com
+    # orcid: 'https://orcid.org/0000-0000-0000-0000'   # TODO: add ORCID
+repository-code: 'https://github.com/Kentucky-Open-Science/chest-ct-foundation-model-benchmark'
+abstract: >-
+  A single-protocol benchmark for chest-CT foundation models. Public and
+  in-house encoders are probed under one frozen-probe protocol on shared,
+  patient-disjoint splits, with bootstrap confidence intervals, replacing the
+  common practice of comparing self-reported numbers across incompatible
+  evaluation setups.
+keywords:
+  - computed tomography
+  - foundation models
+  - benchmark
+  - self-supervised learning
+  - medical image analysis
+  - representation learning
+license: Apache-2.0
+preferred-citation:
+  type: article
+  title: >-
+    DALE-CT: Depth-Aware 2D Slice Encoders Learn an Anatomical World Model of
+    Chest CT
+  authors:
+    - given-names: Evan
+      name-particle: W.
+      family-names: Damron
+    - given-names: Mahmut
+      name-particle: S.
+      family-names: Gokmen
+    - given-names: Mitchell
+      name-particle: A.
+      family-names: Klusty
+    - given-names: Caroline
+      name-particle: N.
+      family-names: Leach
+    - given-names: Emily
+      name-particle: B.
+      family-names: Collier
+    - given-names: V. K. Cody
+      family-names: Bumgardner
+  year: 2026
+  journal: 'arXiv preprint'
+  url: 'https://arxiv.org/abs/2606.07775'

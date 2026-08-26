@@ -1,0 +1,218 @@
+# =============================================================================
+# Error Bars — Frozen-Backbone Linear Probe Evaluation (frozen-probe evaluation × 3 arms)
+# =============================================================================
+# Adds seed noise (5 seeds of a fixed, val-selected config → mean ± std) and
+# sampling noise (bootstrap test set → 95% CIs, shared indices across models
+# within a task) to the existing COLIPRI linear-probe protocol.
+#
+# Backbones are FROZEN (per-volume embedding bags precomputed by
+# `python -m ctbench.embed`). Only the lightweight probes run here. Arms:
+#   ctrate        — CT-RATE in-domain (18 classes).
+#   rad_retrained — fit a NEW probe on RAD-ChestCT train (16 classes, direct).
+#   rad_frozen    — apply the CT-RATE-trained probe (18→16 mapping) to RAD test.
+#
+# The frozen arm reuses the CT-RATE probes produced by the ctrate variance
+# stage (probes/<model>_ctrate_seed<s>.pth + thresholds). RAD test set is built
+# via dataloader_embeddings (dataset_type: rad_chestct) for BOTH RAD arms so the
+# test set is identical and the v628 frozen 0-volume crash is avoided.
+#
+# Usage:
+#   python -m ctbench.run_benchmark --config configs/error_bars.yaml \
+#       --mode select   --task ctrate --model dale_ct_0
+#   ... --mode variance --task ctrate --model dale_ct_0 --seed 0
+#   ... --mode frozen   --model dale_ct_0 --seed 0
+#   ... --mode aggregate
+#
+# The CT-RATE arm is the paper's fair-subset comparison: extract embeddings
+# with `--manifest splits/splits.csv` so the train dir holds exactly the
+# manifest's 4,942 train+val volumes (the dataloader's fixed seed-42 draw of
+# 1,000 patients then reproduces the manifest's val split) and the valid dir
+# the 992 test volumes.
+#
+# ALL PATHS below are env-var placeholders in OmegaConf `oc.env` form, so nothing
+# in this file is site-specific. Set these before running (defaults in
+# parentheses); load this file with OmegaConf.load so they resolve:
+#
+#   CTBENCH_DATA_ROOT     (./data)       -- label CSVs
+#   CTBENCH_FEATURES_ROOT (./embeddings) -- precomputed per-volume embeddings
+#   CTBENCH_OUTPUT_ROOT   (./outputs)    -- probes, per-run JSONs, aggregates
+# =============================================================================
+
+# Shared label CSVs
+data:
+  train_label_path: ${oc.env:CTBENCH_DATA_ROOT,./data}/train_predicted_labels.csv
+  val_label_path:   ${oc.env:CTBENCH_DATA_ROOT,./data}/valid_predicted_labels.csv
+  rad_label_path:   ${oc.env:CTBENCH_DATA_ROOT,./data}/RAD-ChestCT/rad_labels.csv
+  only_global: false
+
+models:
+  # Every entry points at the per-volume CLS/token bags written by
+  # `python -m ctbench.embed` (<CTBENCH_FEATURES_ROOT>/benchmark/<key>/<split>).
+  # Extract with `--manifest splits/splits.csv` so each dir holds exactly the
+  # volumes of the benchmark's fixed splits. 2D models (per-slice CLS,
+  # dim 1024/768) need no `input_dim`; heterogeneous 3D models carry their own,
+  # which build_config_for_task surfaces to the probe (overriding the global).
+
+  # --- 2D: DALE-CT family, Finetuned DINOv2, TAP-CT ---
+  dale_ct_0:
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_0/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_0/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_0/rad
+  dale_ct_1s_v2:
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_1s_v2/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_1s_v2/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_1s_v2/rad
+  dale_ct_2s:
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_2s/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_2s/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_2s/rad
+  dale_ct_0_l:
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_0_l/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_0_l/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_0_l/rad
+  dinov2_finetuned:
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dinov2_finetuned/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dinov2_finetuned/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dinov2_finetuned/rad
+  tap_ct_2d:
+    input_dim: 768
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/tap_ct_2d/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/tap_ct_2d/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/tap_ct_2d/rad
+
+  # --- 2D general-purpose baselines (windowed-slice CLS; not in the paper) ---
+  rad_dino:
+    input_dim: 768
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/rad_dino/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/rad_dino/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/rad_dino/rad
+  dinov3:
+    input_dim: 1024
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dinov3/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dinov3/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dinov3/rad
+
+  # --- 3D: native token grids (no pool; COLIPRI/CT-CLIP = 13824 tokens,
+  # CT-FM = N_patches, Merlin = pooled 1 token) ---
+  colipri:
+    input_dim: 864
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/colipri/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/colipri/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/colipri/rad
+  ct_clip:
+    input_dim: 512
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/ct_clip/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/ct_clip/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/ct_clip/rad
+  merlin:
+    input_dim: 2048
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/merlin/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/merlin/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/merlin/rad
+  ct_fm:
+    input_dim: 512
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/ct_fm/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/ct_fm/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/ct_fm/rad
+
+experiment:
+  # FIXED split seed for the 1000-patient CT-RATE validation draw — identical
+  # across all 5 training seeds so model selection/thresholds see the same val
+  # split. The 5 training seeds (below) control probe init + DataLoader shuffle
+  # only (ColipriProber has no dropout).
+  split_seed: 42
+  total_steps: 15000
+  eval_freq: 2500
+  batch_size: 16
+  # 0 workers: embeddings are preloaded into RAM (preload_ram=True), so __getitem__
+  # just returns a cached tensor — workers give no speed benefit (training is
+  # GPU-bound) and their /dev/shm tensor-sharing crashes in the container
+  # ("could not unlink the shared memory file"). 0 = no workers, no shared mem.
+  # This also makes the shared val_loader safe to iterate concurrently from the
+  # parallel-LR threads in run_select (each __iter__ gets a fresh iterator).
+  num_workers: 0
+  # Parallel file load + decompress in CTScanMILDataset caching (numpy releases
+  # the GIL during np.load / zlib). 8 cuts the 39-min CT-RATE cache several-fold.
+  num_cache_workers: 8
+  input_dim: 1024
+  # Architecture default for the 18-class CT-RATE probe (also used by the frozen
+  # arm, which loads that probe). The rad_retrained arm overrides this to 16
+  # in-script (len(rad_chestct_classes)) so BCE dims match the 16-col RAD labels.
+  num_classes: 18
+  pooling_mode: "embedding"
+
+  # Stage-1 grid: 6 LRs × 3 pooling schemes.
+  pooling_schemes:
+    - "average"
+    - "max"
+    - "learned_attention"
+  learning_rates:
+    - 0.3
+    - 0.1
+    - 0.03
+    - 0.01
+    - 0.003
+    - 0.001
+
+  # Stage-2 variance: 5 seeds of the Stage-1-selected (lr, pooling) config.
+  seeds: [0, 1, 2, 3, 4]
+
+  # 18 CT-RATE classes (model output order for ctrate + frozen arms)
+  ct_rate_classes:
+    - "Medical material"
+    - "Arterial wall calcification"
+    - "Cardiomegaly"
+    - "Pericardial effusion"
+    - "Coronary artery wall calcification"
+    - "Hiatal hernia"
+    - "Lymphadenopathy"
+    - "Emphysema"
+    - "Atelectasis"
+    - "Lung nodule"
+    - "Lung opacity"
+    - "Pulmonary fibrotic sequela"
+    - "Pleural effusion"
+    - "Mosaic attenuation pattern"
+    - "Peribronchial thickening"
+    - "Consolidation"
+    - "Bronchiectasis"
+    - "Interlobular septal thickening"
+
+  # 16 RAD-ChestCT classes (rad_retrained label cols; frozen-arm eval target)
+  rad_chestct_classes:
+    - "Calcification"
+    - "Cardiomegaly"
+    - "Pericardial effusion"
+    - "Hiatal hernia"
+    - "Emphysema"
+    - "Atelectasis"
+    - "Lung nodule"
+    - "Lung opacity"
+    - "Pulmonary fibrotic sequela"
+    - "Pleural effusion"
+    - "Peribronchial thickening"
+    - "Consolidation"
+    - "Bronchiectasis"
+    - "Interlobular septal thickening"
+    - "Lymphadenopathy"
+    - "Medical material"
+
+# Bootstrap sampling noise. Per-task fixed seed → identical resample indices
+# across all models within a task (deterministic from seed + n_test), so CIs are
+# comparable and paired differences remain available later. RAD seed is shared
+# by the frozen + retrained arms (same RAD test set).
+bootstrap:
+  n_resamples: 2000
+  ctrate_seed: 2024
+  rad_seed: 2025
+  ci_percentiles: [2.5, 97.5]
+  sample_round_dp: 6
+
+# Outputs (written incrementally: per-run JSONs as each (model,arm,seed) lands;
+# aggregate last from per-run files).
+output:
+  root: ${oc.env:CTBENCH_OUTPUT_ROOT,./outputs}/error_bars
+  selected_configs: selected_configs
+  per_run: per_run
+  probes: probes
+  aggregate: aggregate

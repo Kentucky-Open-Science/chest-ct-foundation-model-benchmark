@@ -1,0 +1,163 @@
+# =============================================================================
+# Benchmark CT Foundation Model Embedding Generation
+# =============================================================================
+# Drives ctbench/embed.py for the 6 benchmark models:
+#   rad_dino, dinov3, colipri, ct_clip, merlin, ct_fm
+#
+# Per-volume outputs: <output_root>/<model_key>/<split>/<base_name>.npz
+#   key "embeddings", shape (seq, embed_dim) float32 -> error_bars MIL probe.
+#
+# ALL PATHS below resolve through OmegaConf's oc.env resolver, so nothing in this
+# file is site-specific. Set these before running (defaults in parentheses):
+#
+#   CTBENCH_MODEL_ROOT      (./benchmark_models) -- downloaded public backbones
+#   CTBENCH_CHECKPOINT_ROOT (./checkpoints)      -- locally trained .ckpt files
+#   CTBENCH_DATA_ROOT       (./data)             -- raw-HU volumes / tars / CSVs
+#   CTBENCH_FEATURES_ROOT   (./embeddings)       -- extracted embedding output
+#
+# `family` and `embed_dim` mirror ctbench/backbones/loader.py BENCHMARK_SPECS
+# (the source of truth); they are repeated here for documentation and for wiring
+# input_dim into configs/error_bars.yaml.
+#
+# mixed_precision: "bf16" -- every backbone is extracted under the SAME precision
+# (apples-to-apples). Each extractor casts to .float() before saving, so .npz
+# output is always fp32; bf16 only affects the forward intermediate, halving
+# wall-clock on the 24.7k-volume train runs.
+#
+# Usage:
+#   python -m ctbench.embed \
+#       --config configs/benchmark_embeddings.yaml \
+#       --model_key rad_dino --split ctrate_valid --limit 2
+# =============================================================================
+
+mixed_precision: "bf16"
+
+output_root: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark
+
+# --- Per-model overrides (merged onto BENCHMARK_SPECS by the loader) ---
+models:
+  # --- 2D DALE-CT family + Finetuned DINOv2 (family 2d_cls). Weights come
+  # from the HF Hub via ctbench.backbones.hf_loader; nothing to download by
+  # hand. Add "weights_path: /path/to/model.safetensors" to any entry to load
+  # a local checkpoint instead.
+  dale_ct_0: {}
+  dale_ct_1s_v2: {}
+  dale_ct_2s: {}
+  dale_ct_0_l: {}
+  dinov2_finetuned: {}
+  # --- TAP-CT ViT-B/16 2D (volume-level entry; per-slice CLS bags). Local
+  # snapshot dir (huggingface-cli download fomofo/tap-ct-b-2d).
+  tap_ct_2d:
+    weights: ${oc.env:CTBENCH_MODEL_ROOT,./benchmark_models}/tap_ct_b_2d
+
+  rad_dino:
+    family: 2d_hf
+    weights: ${oc.env:CTBENCH_MODEL_ROOT,./benchmark_models}/rad-dino  # HF dir (model.safetensors)
+    embed_dim: 768
+    hu_window: [-1500.0, 600.0]                      # lung window -> [0,255] uint8
+    processor_use_fast: false
+
+  dinov3:
+    family: 2d_hf
+    weights: ${oc.env:CTBENCH_MODEL_ROOT,./benchmark_models}/dinov3-vitl16-pretrain-lvd1689m
+    embed_dim: 1024
+    hu_window: [-1500.0, 600.0]
+    processor_use_fast: true
+
+  colipri:
+    family: 3d_colipri
+    weights: ${oc.env:CTBENCH_MODEL_ROOT,./benchmark_models}/colipri/model.safetensors
+    embed_dim: 864                                   # raw backbone (projector->768 unused)
+    input_size: 192
+    hu_clip: [-1000.0, 1000.0]
+
+  ct_clip:
+    family: 3d_ctclip
+    weights: ${oc.env:CTBENCH_MODEL_ROOT,./benchmark_models}/CT-CHAT/CT-CLIP_v2.pt
+    embed_dim: 512
+    input_shape: [240, 480, 480]                     # (D, H, W); patch 10x20x20 -> 24^3
+    hu_clip: [-1000.0, 1000.0]
+    pad_value: -1.0
+
+  merlin:
+    family: 3d_merlin
+    # Loaded manually from this .pt by _load_merlin (no auto-download; offline).
+    weights: ${oc.env:CTBENCH_MODEL_ROOT,./benchmark_models}/Merlin/i3_resnet_clinical_longformer_best_clip_04-02-2024_23-21-36_epoch_99.pt
+    embed_dim: 2048                                  # pooled i3_resnet (CT-FM paper Merlin LP)
+    input_shape: [224, 224, 160]                     # (D,H,W) post-permute; 160 = slice/z = i3_resnet temporal dim
+    hu_clip: [-1000.0, 1000.0]
+
+  ct_fm:
+    family: 3d_ctfm
+    weights: ${oc.env:CTBENCH_MODEL_ROOT,./benchmark_models}/CT-FM/huggingface/pretrained_segresnet.torch
+    embed_dim: 512
+    patch_size: [24, 128, 128]
+    overlap: 0.625
+    batch_size: 32
+    hu_clip: [-1024.0, 2048.0]
+    max_tokens: 4096                                 # optional safety cap (variable patch count)
+
+  # --- multimodal-ct master-log arms (region-vs-global) ---------------------------
+  # Same Primus-M arch/extract path as colipri; only the checkpoint differs. Weights are
+  # Lightning .ckpt files in the multimodal-ct repo (NOT benchmark_models/), read in place
+  # so a still-training run needs no copy step. `pool: false` = raw backbone tokens, the
+  # readout that won the earlier benchmark.
+  #
+  # g3_global vs r1_region_k1 is the comparison that carries the experiment: identical LR,
+  # lambda, batch, SIGReg N, steps and seed, differing ONLY in pairing granularity.
+  levljepa_ct_g3_global:
+    family: 3d_levljepa_ct
+    weights: ${oc.env:CTBENCH_CHECKPOINT_ROOT,./checkpoints}/multimodal-ct/runs/g3/g3_fix_lr1e4_global_ep1/ckpt/last.ckpt
+    embed_dim: 864
+    input_size: 192
+    hu_clip: [-1000.0, 1000.0]
+    pool: false
+
+  levljepa_ct_r1_region_k1:
+    family: 3d_levljepa_ct
+    weights: ${oc.env:CTBENCH_CHECKPOINT_ROOT,./checkpoints}/multimodal-ct/runs/r1/r1_region_k1_region_ep1/ckpt/last.ckpt
+    embed_dim: 864
+    input_size: 192
+    hu_clip: [-1000.0, 1000.0]
+    pool: false
+
+  levljepa_ct_r1_region_full:
+    family: 3d_levljepa_ct
+    weights: ${oc.env:CTBENCH_CHECKPOINT_ROOT,./checkpoints}/multimodal-ct/runs/r1/r1_region_full_region_ep1/ckpt/last.ckpt
+    embed_dim: 864
+    input_size: 192
+    hu_clip: [-1000.0, 1000.0]
+    pool: false
+
+# --- Splits (data source per split; output goes under output_root/<model>/<split>) ---
+splits:
+  # File-indexed sources. CT-RATE is prepared once from the NIfTI distribution
+  # (see ctbench.prepare_ctrate); RAD-ChestCT is read directly from its Zenodo
+  # .npz files. Both give random access, so a re-run skips completed volumes
+  # without reading them.
+  ctrate_train:
+    dataset_format: npy
+    validation:
+      data_dir: "${oc.env:CTBENCH_DATA_ROOT,./data}/CT-RATE_train_hu/"
+      num_workers: 8
+
+  ctrate_valid:
+    dataset_format: npy
+    validation:
+      data_dir: "${oc.env:CTBENCH_DATA_ROOT,./data}/CT-RATE_valid_hu/"
+      num_workers: 8
+
+  rad:
+    dataset_format: npy
+    validation:
+      data_dir: "${oc.env:CTBENCH_DATA_ROOT,./data}/RAD-ChestCT/"
+      num_workers: 8
+
+  # Optional: sharded-tar source for the train split. Only useful if you already
+  # have the shards. The pipeline decodes before applying the manifest filter,
+  # so a resumed run re-reads every completed volume; prefer ctrate_train above.
+  ctrate_train_webdataset:
+    dataset_format: webdataset
+    validation:
+      tar_pattern: "${oc.env:CTBENCH_DATA_ROOT,./data}/CT-RATE_train_tar_ts_rex_final_2/*.tar"
+      num_workers: 4
