@@ -53,7 +53,7 @@ models:
   # dim 1024/768) need no `input_dim`; heterogeneous 3D models carry their own,
   # which build_config_for_task surfaces to the probe (overriding the global).
 
-  # --- 2D: DALE-CT family, Finetuned DINOv2, TAP-CT ---
+  # --- 2D: DALE-CT family, Finetuned DINOv2, TAP-CT, Curia ---
   dale_ct_0:
     ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_0/ctrate_train
     ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_0/ctrate_valid
@@ -79,6 +79,16 @@ models:
     ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/tap_ct_2d/ctrate_train
     ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/tap_ct_2d/ctrate_valid
     rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/tap_ct_2d/rad
+  curia_1:
+    input_dim: 768
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/curia_1/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/curia_1/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/curia_1/rad
+  curia_2:
+    input_dim: 768
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/curia_2/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/curia_2/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/curia_2/rad
 
   # --- 2D general-purpose baselines (windowed-slice CLS; not in the paper) ---
   rad_dino:

@@ -49,6 +49,15 @@ models:
   # snapshot dir (huggingface-cli download fomofo/tap-ct-b-2d).
   tap_ct_2d:
     weights: ${oc.env:CTBENCH_MODEL_ROOT,./benchmark_models}/tap_ct_b_2d
+  # --- Curia / Curia-2 ViT-B/16 (family 2d_curia; per-slice CLS bags at the
+  # model's native 512^2 full-slice contract). Gated research-only weights:
+  # local snapshot dirs (huggingface-cli download raidium/curia -> curia_1,
+  # raidium/curia-2 -> curia_2). Preprocessing per spec (hu_clip_min for v2
+  # only, per-slice z-score) is fixed in BENCHMARK_SPECS.
+  curia_1:
+    weights: ${oc.env:CTBENCH_MODEL_ROOT,./benchmark_models}/curia_1
+  curia_2:
+    weights: ${oc.env:CTBENCH_MODEL_ROOT,./benchmark_models}/curia_2
 
   rad_dino:
     family: 2d_hf

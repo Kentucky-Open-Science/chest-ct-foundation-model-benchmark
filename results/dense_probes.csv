@@ -1,30 +1,44 @@
 model,token_type,task,probe,auroc,auprc,n_valid_classes,best_lr
 DALE-CT-2S,2d_slice,rex,cls,0.8202,0.116,12,0.003
+Curia-2,2d_slice,rex,cls,0.8031,0.091,12,0.003
 DALE-CT-1S-v2,2d_slice,rex,cls,0.7854,0.0786,12,0.01
 TAP-CT-B (2D),2d_slice,rex,cls,0.7769,0.0653,12,0.01
 DALE-CT-0,2d_slice,rex,cls,0.7457,0.0839,12,0.03
+Curia,2d_slice,rex,cls,0.7346,0.0734,12,0.1
 DALE-CT-0-L,2d_slice,rex,cls,0.7241,0.0661,12,0.1
 Finetuned DINOv2,2d_slice,rex,cls,0.6636,0.059,12,0.01
 COLIPRI-CRM,3d_token_grid,rex,patch,0.9536,0.0492,12,0.1
 Finetuned DINOv2,2d_slice,rex,patch,0.9473,0.0435,12,0.1
+Curia-2,2d_slice,rex,patch,0.9456,0.0408,12,0.1
+Curia,2d_slice,rex,patch,0.9435,0.0366,12,0.1
 TAP-CT-B (2D),2d_slice,rex,patch,0.9283,0.0334,12,0.1
+TAP-CT-B (2.5D),2.5d_chunk,rex,patch,0.9257,0.0415,12,0.1
 DALE-CT-0-L,2d_slice,rex,patch,0.9247,0.0278,12,0.1
+Tangerine,3d_token_grid,rex,patch,0.9164,0.0391,12,0.1
 DALE-CT-2S,2d_slice,rex,patch,0.912,0.0438,12,0.1
+TAP-CT-B (3D),3d_chunk,rex,patch,0.9018,0.0309,12,0.1
 DALE-CT-0,2d_slice,rex,patch,0.8926,0.0177,12,0.03
 DALE-CT-1S-v2,2d_slice,rex,patch,0.8733,0.0129,12,0.1
 CT-FM,3d_window,rex,patch,0.7531,0.041,12,0.03
 CT-CLIP,3d_token_grid,rex,patch,0.523,0.0011,12,0.1
+Curia,2d_slice,totalseg,cls,0.9383,0.7978,100,0.1
+Curia-2,2d_slice,totalseg,cls,0.9357,0.7877,100,0.1
 DALE-CT-1S-v2,2d_slice,totalseg,cls,0.9271,0.82,100,0.1
 DALE-CT-2S,2d_slice,totalseg,cls,0.9193,0.8554,100,0.1
 TAP-CT-B (2D),2d_slice,totalseg,cls,0.9162,0.7364,100,0.1
 DALE-CT-0,2d_slice,totalseg,cls,0.9151,0.774,100,0.1
 DALE-CT-0-L,2d_slice,totalseg,cls,0.8869,0.7291,100,0.1
 Finetuned DINOv2,2d_slice,totalseg,cls,0.7683,0.5084,100,0.1
+Curia-2,2d_slice,totalseg,patch,0.9861,0.4499,101,0.1
+Curia,2d_slice,totalseg,patch,0.9849,0.477,101,0.1
+TAP-CT-B (2.5D),2.5d_chunk,totalseg,patch,0.9781,0.463,100,0.1
 TAP-CT-B (2D),2d_slice,totalseg,patch,0.9777,0.4464,100,0.1
+TAP-CT-B (3D),3d_chunk,totalseg,patch,0.9647,0.3789,99,0.1
 Finetuned DINOv2,2d_slice,totalseg,patch,0.9644,0.4337,101,0.1
 DALE-CT-2S,2d_slice,totalseg,patch,0.9632,0.6118,101,0.1
 DALE-CT-0-L,2d_slice,totalseg,patch,0.9607,0.3151,101,0.1
 DALE-CT-0,2d_slice,totalseg,patch,0.9546,0.2938,101,0.1
+Tangerine,3d_token_grid,totalseg,patch,0.9167,0.2913,95,0.1
 CT-FM,3d_window,totalseg,patch,0.9121,0.5452,101,0.1
 COLIPRI-CRM,3d_token_grid,totalseg,patch,0.885,0.0897,96,0.1
 DALE-CT-1S-v2,2d_slice,totalseg,patch,0.8704,0.1305,101,0.1

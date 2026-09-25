@@ -121,10 +121,15 @@ Linear multiple-instance probes over per-volume token bags.
 |---|---|---|---|---|
 | COLIPRI-CRM | 0.8480 | 0.5799 | 0.7469 | 0.7982 |
 | DALE-CT-2S | 0.8247 | 0.5312 | 0.6252 | 0.7389 |
+| Curia-2 | 0.8184 | 0.5450 | 0.6545 | 0.7763 |
 | DALE-CT-0-L | 0.8156 | 0.5206 | 0.6281 | 0.7572 |
+| Tangerine | 0.8136 | 0.5189 | 0.6851 | 0.7825 |
 | DALE-CT-1S-v2 | 0.8098 | 0.5074 | 0.6284 | 0.7334 |
+| Curia | 0.8094 | 0.5220 | 0.6296 | 0.7712 |
+| TAP-CT-B (2.5D) | 0.8091 | 0.5140 | 0.6312 | 0.7531 |
 | DALE-CT-0 | 0.8057 | 0.5112 | 0.5946 | 0.7477 |
 | Finetuned DINOv2 | 0.7953 | 0.4902 | 0.6252 | 0.7550 |
+| TAP-CT-B (3D) | 0.7884 | 0.4893 | 0.6348 | 0.7320 |
 | Merlin | 0.7810 | 0.4631 | 0.6566 | 0.7177 |
 | TAP-CT-B (2D) | 0.7719 | 0.4623 | 0.6098 | 0.7450 |
 | CT-FM | 0.7670 | 0.4211 | 0.5721 | 0.7273 |
@@ -148,13 +153,18 @@ and probe selection details.
 
 | Model | Features probed | ReX | TotalSegmentator |
 |---|---|---|---|
+| Curia-2 | 2D patch tokens | 0.9456 | 0.9861 |
+| Curia | 2D patch tokens | 0.9435 | 0.9849 |
+| TAP-CT-B (2.5D) | chunked volumetric tokens | 0.9257 | 0.9781 |
 | TAP-CT-B (2D) | 2D patch tokens | 0.9283 | 0.9777 |
-| COLIPRI-CRM | volumetric tokens | 0.9536 | 0.8850 |
+| TAP-CT-B (3D) | chunked volumetric tokens | 0.9018 | 0.9647 |
 | Finetuned DINOv2 | 2D patch tokens | 0.9473 | 0.9644 |
 | DALE-CT-2S | 2D patch tokens | 0.9120 | 0.9632 |
 | DALE-CT-0-L | 2D patch tokens | 0.9247 | 0.9607 |
 | DALE-CT-0 | 2D patch tokens | 0.8926 | 0.9546 |
+| Tangerine | volumetric tokens | 0.9164 | 0.9167 |
 | CT-FM | sliding-window tokens | 0.7531 | 0.9121 |
+| COLIPRI-CRM | volumetric tokens | 0.9536 | 0.8850 |
 | DALE-CT-1S-v2 | 2D patch tokens | 0.8733 | 0.8704 |
 | CT-CLIP | volumetric tokens | 0.5230 | 0.5137 |
 
@@ -162,7 +172,10 @@ Labels are computed against each model's own token geometry rather than a
 shared grid, so every row is spatially aligned by construction: organ coverage
 is pooled onto the 24³ token grid for volumetric transformers, computed per
 window for sliding-window encoders, and onto the 2D patch grid for slice
-encoders.
+encoders. TAP-CT's 2.5D and 3D variants process fixed-depth chunks, so their
+labels pool over each token's chunk footprint (per-slice 14×14 for 2.5D; four
+slices by 28×28 for 3D), and Tangerine's cover its 16³ grid over the resampled
+volume.
 
 CT-CLIP's near-chance result reflects its tokenizer rather than an alignment
 error. The token layout was checked against the upstream CTViT implementation,
