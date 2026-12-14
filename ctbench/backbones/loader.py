@@ -59,6 +59,31 @@ BENCHMARK_SPECS = {
     # paper's MIL probes use. Loading and per-model HU normalization are
     # delegated to ctbench.backbones.hf_loader (weights on the HF Hub; set
     # "weights_path" in the config override to read a local checkpoint).
+    "dale_ct_u": {
+        "family": "2d_cls",
+        "embed_dim": 1024,
+        "display_name": "DALE-CT-U",
+    },
+    "dale_ct_g1": {
+        "family": "2d_cls",
+        "embed_dim": 1024,
+        "display_name": "DALE-CT-G1",
+    },
+    "dale_ct_g2": {
+        "family": "2d_cls",
+        "embed_dim": 1024,
+        "display_name": "DALE-CT-G2",
+    },
+    "dale_ct_d1": {
+        "family": "2d_cls",
+        "embed_dim": 1024,
+        "display_name": "DALE-CT-D1",
+    },
+    "dale_ct_d2": {
+        "family": "2d_cls",
+        "embed_dim": 1024,
+        "display_name": "DALE-CT-D2",
+    },
     "dale_ct_0": {
         "family": "2d_cls",
         "embed_dim": 1024,

@@ -54,6 +54,26 @@ models:
   # which build_config_for_task surfaces to the probe (overriding the global).
 
   # --- 2D: DALE-CT family, Finetuned DINOv2, TAP-CT, Curia ---
+  dale_ct_u:
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_u/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_u/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_u/rad
+  dale_ct_g1:
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_g1/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_g1/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_g1/rad
+  dale_ct_g2:
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_g2/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_g2/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_g2/rad
+  dale_ct_d1:
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_d1/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_d1/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_d1/rad
+  dale_ct_d2:
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_d2/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_d2/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_d2/rad
   dale_ct_0:
     ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_0/ctrate_train
     ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/dale_ct_0/ctrate_valid

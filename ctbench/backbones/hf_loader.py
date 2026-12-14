@@ -1,13 +1,15 @@
 """
 Unified HuggingFace Backbone Loader for Ablation Study.
 
-Loads all 6 frozen ViT backbones:
+Loads the frozen 2D ViT backbones:
+  - evn13/DALE-CT-U, -G1, -G2, -D1, -D2 (timm, patch_size=16, img_size=512, no registers;
+    the five models of the JMI paper)
   - Kentucky-Open-Science/DALE-CT-0   (timm, patch_size=16, img_size=512,  no registers)
   - Kentucky-Open-Science/DALE-CT-1S  (timm, patch_size=14, img_size=518,  no registers)
   - Kentucky-Open-Science/DALE-CT-2S  (timm, patch_size=16, img_size=512,  no registers)
-  - DALE-CT-1S-v2                       (timm, patch_size=16, img_size=512,  no registers, LOCAL ckpt)
+  - Kentucky-Open-Science/DALE-CT-1S-v2 (timm, patch_size=16, img_size=512, no registers)
   - Kentucky-Open-Science/Finetuned-DINOv2-Chest-CT  (HF transformers, patch_size=14, img_size=518, 4 registers)
-  - DALE-CT-0-L ("chest")               (timm, patch_size=16, img_size=512,  no registers, LOCAL ckpt; full 296k pool)
+  - DALE-CT-0-L                       (timm, patch_size=16, img_size=512,  no registers; weights not public)
 
 Each model is loaded once and cached for reuse across embedding extraction runs.
 
@@ -26,6 +28,63 @@ import torch.nn as nn
 
 # --- Model specifications ---
 BACKBONE_SPECS = {
+    # --- The five DALE-CT models of the JMI paper: ViT-L/16 encoders trained from
+    #     scratch on CT-RATE with the same settings, differing only in how they use
+    #     annotations (U: none; G1: anatomy-guided crops; G2: adds abnormality-guided
+    #     sampling; D1: adds dense anatomy targets; D2: adds dense abnormality targets).
+    #     Encoder-only weights; same layout and preprocessing as DALE-CT-2S. ---
+    "dale_ct_u": {
+        "repo_id": "evn13/DALE-CT-U",
+        "backbone_type": "timm",
+        "patch_size": 16,
+        "native_img_size": 512,
+        "in_chans": 1,
+        "embed_dim": 1024,
+        "num_register_tokens": 0,
+        "display_name": "DALE-CT-U",
+    },
+    "dale_ct_g1": {
+        "repo_id": "evn13/DALE-CT-G1",
+        "backbone_type": "timm",
+        "patch_size": 16,
+        "native_img_size": 512,
+        "in_chans": 1,
+        "embed_dim": 1024,
+        "num_register_tokens": 0,
+        "display_name": "DALE-CT-G1",
+    },
+    "dale_ct_g2": {
+        "repo_id": "evn13/DALE-CT-G2",
+        "backbone_type": "timm",
+        "patch_size": 16,
+        "native_img_size": 512,
+        "in_chans": 1,
+        "embed_dim": 1024,
+        "num_register_tokens": 0,
+        "display_name": "DALE-CT-G2",
+    },
+    "dale_ct_d1": {
+        "repo_id": "evn13/DALE-CT-D1",
+        "backbone_type": "timm",
+        "patch_size": 16,
+        "native_img_size": 512,
+        "in_chans": 1,
+        "embed_dim": 1024,
+        "num_register_tokens": 0,
+        "display_name": "DALE-CT-D1",
+    },
+    "dale_ct_d2": {
+        "repo_id": "evn13/DALE-CT-D2",
+        "backbone_type": "timm",
+        "patch_size": 16,
+        "native_img_size": 512,
+        "in_chans": 1,
+        "embed_dim": 1024,
+        "num_register_tokens": 0,
+        "display_name": "DALE-CT-D2",
+    },
+    # --- Earlier DALE-CT checkpoints (arXiv version; not among the five models
+    #     of the JMI paper) ---
     "dale_ct_0": {
         "repo_id": "Kentucky-Open-Science/DALE-CT-0",
         "backbone_type": "timm",
@@ -57,9 +116,10 @@ BACKBONE_SPECS = {
         "display_name": "DALE-CT-2S",
     },
     "dale_ct_1s_v2": {
-        # DALE-CT-1S-v2: 2S architecture (patch16, dense+global TS soft labels,
-        # ReX-inert). Published on the Hub; set "weights_path" to load a local
-        # safetensors checkpoint instead.
+        # DALE-CT-1S-v2: 2S architecture (patch16). Its training run read
+        # all-zero masks, so it was not effectively TotalSegmentator-supervised.
+        # Published on the Hub; set "weights_path" to load a local safetensors
+        # checkpoint instead.
         "repo_id": "Kentucky-Open-Science/DALE-CT-1S-v2",
         "backbone_type": "timm",
         "patch_size": 16,
@@ -109,8 +169,8 @@ BACKBONE_SPECS = {
     },
     "dale_ct_0_l": {
         # DALE-CT-0-L: variant-0 pure SSL on the ~287k-scan multi-source pool
-        # (no aux head, ViT-L/patch16). Published on the Hub; set "weights_path"
-        # to load a local safetensors checkpoint instead. The clip_min/clip_max/
+        # (no aux head, ViT-L/patch16). The Hub repo is not public; set
+        # "weights_path" to a local safetensors checkpoint. The clip_min/clip_max/
         # mean_hu/std_hu fields are its TRAINING z-score stats (full-pool
         # foreground fit); the embed preprocessor reads these per-model so its
         # features are normalized with its own stats, not the CT-RATE defaults
@@ -131,7 +191,8 @@ BACKBONE_SPECS = {
 }
 
 # All model keys in canonical order
-ALL_MODEL_KEYS = ["dale_ct_0", "dale_ct_1s", "dale_ct_2s", "dale_ct_1s_v2", "dinov2_finetuned", "dale_ct_0_l"]
+ALL_MODEL_KEYS = ["dale_ct_u", "dale_ct_g1", "dale_ct_g2", "dale_ct_d1", "dale_ct_d2",
+                  "dale_ct_0", "dale_ct_1s", "dale_ct_2s", "dale_ct_1s_v2", "dinov2_finetuned", "dale_ct_0_l"]
 
 
 def load_backbone_timm(repo_id: str, in_chans: int, patch_size: int, img_size: int,
@@ -210,7 +271,7 @@ def load_backbone(model_key: str, attn_implementation: str | None = None) -> tup
     Load a frozen backbone by model key.
 
     Args:
-        model_key: One of 'dale_ct_0', 'dale_ct_1s', 'dale_ct_2s', 'dale_ct_1s_v2', 'dinov2_finetuned'.
+        model_key: A key of BACKBONE_SPECS, e.g. 'dale_ct_d2', 'dale_ct_2s', 'dinov2_finetuned'.
         attn_implementation: forwarded to HF loader only (e.g. "eager" to
             materialize attentions). timm path is unaffected.
 

@@ -18,6 +18,7 @@ nibabel               # NIfTI reading -- ctbench.prepare_ctrate, ctbench/dense g
 webdataset            # sharded .tar volume streaming
 matplotlib            # crop-visualization debug plots
 Pillow                # PIL -- per-slice uint8 images for the 2D HF backbones
+timm                  # DALE-CT and other ViT backbones (ctbench/backbones/hf_loader.py)
 
 # --- Sequence-aware MIL probers (ctbench/models/mil_pooling.py, imported lazily;
 #     only needed for the abmil / probsa_* / transmil_1d / transformer_abmil_1d
@@ -37,3 +38,6 @@ monai                 # ct_fm              (family 3d_ctfm)
 # colipri             # colipri            (family 3d_colipri) -- upstream repo
 # transformer_maskgit # ct_clip            (family 3d_ctclip)  -- upstream repo
 # merlin-vlm          # merlin             (family 3d_merlin)  -- upstream repo
+
+# --- Unit tests (tests/test_*.py) ---
+pytest

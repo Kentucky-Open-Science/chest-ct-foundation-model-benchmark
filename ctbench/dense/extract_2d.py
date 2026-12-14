@@ -334,7 +334,8 @@ def main():
     )
     parser.add_argument(
         "--model_key", type=str, required=True,
-        choices=["dale_ct_0", "dale_ct_1s", "dale_ct_2s", "dale_ct_1s_v2", "dinov2_finetuned", "dale_ct_0_l"],
+        choices=["dale_ct_u", "dale_ct_g1", "dale_ct_g2", "dale_ct_d1", "dale_ct_d2",
+                 "dale_ct_0", "dale_ct_1s", "dale_ct_2s", "dale_ct_1s_v2", "dinov2_finetuned", "dale_ct_0_l"],
         help="Which backbone to use"
     )
     parser.add_argument(

@@ -1,0 +1,49 @@
+# =============================================================================
+# Patient-level bootstrap of the dense probes (ctbench.dense.patient_bootstrap)
+# =============================================================================
+# The slice- and patch-level probes of the DALE-CT JMI paper: 414 ReX-annotated
+# CT-RATE validation scans split 70/10/20 by patient; the test split has 86 scans
+# from 77 patients. Probe protocol (results/dense_probes_jmi.csv):
+#   slice level (cls):  L2-regularized logistic regression on standardized [CLS]
+#                       features, penalty from 15 values (1e-6 to 10) by 5-fold
+#                       patient-grouped cross-validation on train + val, refit with
+#                       L-BFGS to a gradient tolerance of 1e-7;
+#   patch level (patch): one linear layer on standardized patch tokens (every 4th
+#                       slice), AdamW for 12 epochs at batch 4,096, learning rate
+#                       (1e-5 to 3e-2) and epoch selected on validation macro AUPRC.
+# A class is scored when the test split holds >= 5 positive patients and a
+# negative, for every model.
+#
+#   python -m ctbench.dense.patient_bootstrap --config configs/dense_bootstrap.yaml \
+#       --column rex_patch --scores <scores_dir> --out-json rex_patch.json
+# =============================================================================
+
+n_resamples: 2000
+seed: 2024
+ci_percentiles: [2.5, 97.5]
+min_patients: 5
+
+# Rows of the tables, in order.
+models: [dinov2_finetuned, dale_ct_u, dale_ct_g1, dale_ct_g2, dale_ct_d1, dale_ct_d2]
+
+# Holm-corrected together within each column and metric: each DALE-CT model
+# minus the model before it.
+family:
+  - [dale_ct_g1, dale_ct_u]
+  - [dale_ct_g2, dale_ct_g1]
+  - [dale_ct_d1, dale_ct_g2]
+  - [dale_ct_d2, dale_ct_d1]
+
+columns:
+  rex_cls:        {task: rex, probe: cls}
+  rex_patch:      {task: rex, probe: patch, per_class_pairs: [[dale_ct_d2, dale_ct_d1]]}
+  totalseg_cls:   {task: totalseg, probe: cls}
+  totalseg_patch: {task: totalseg, probe: patch}
+
+display_names:
+  dale_ct_u: DALE-CT-U
+  dale_ct_g1: DALE-CT-G1
+  dale_ct_g2: DALE-CT-G2
+  dale_ct_d1: DALE-CT-D1
+  dale_ct_d2: DALE-CT-D2
+  dinov2_finetuned: Finetuned DINOv2

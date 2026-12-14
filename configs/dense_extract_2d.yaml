@@ -15,7 +15,8 @@
 # =============================================================================
 
 # --- Model Selection ---
-# Set via --model_key CLI arg. Supported: dale_ct_0, dale_ct_1s, dale_ct_2s, dinov2_finetuned
+# Set via --model_key CLI arg. Supported: dale_ct_u, dale_ct_g1, dale_ct_g2, dale_ct_d1,
+# dale_ct_d2, dale_ct_0, dale_ct_1s, dale_ct_2s, dale_ct_1s_v2, dale_ct_0_l, dinov2_finetuned
 model_key: null
 
 # --- Dataset ---

@@ -1,0 +1,103 @@
+setting,metric,model_a,model_b,family,delta,ci_low,ci_high,p_two_sided,p_adjusted,adjustment,significant
+ctrate,auroc,DALE-CT-G1,DALE-CT-U,planned,0.0166,0.0117,0.0221,0.000,0.000,holm_15,true
+ctrate,auroc,DALE-CT-G2,DALE-CT-G1,planned,-0.0093,-0.0149,-0.0038,0.000,0.000,holm_15,true
+ctrate,auroc,DALE-CT-D1,DALE-CT-G2,planned,0.0139,0.0088,0.0193,0.000,0.000,holm_15,true
+ctrate,auroc,DALE-CT-D2,DALE-CT-D1,planned,-0.0031,-0.0079,0.0018,0.205,0.615,holm_15,false
+ctrate,auroc,DALE-CT-G2,DALE-CT-U,planned,0.0073,0.0009,0.0142,0.029,0.135,holm_15,false
+ctrate,auroc,DALE-CT-D2,DALE-CT-U,planned,0.0181,0.0120,0.0250,0.000,0.000,holm_15,true
+ctrate,auroc,DALE-CT-G2,Curia-2,planned,-0.0141,-0.0212,-0.0064,0.000,0.000,holm_15,true
+ctrate,auroc,DALE-CT-G2,COLIPRI-CRM,planned,-0.0437,-0.0518,-0.0357,0.000,0.000,holm_15,true
+ctrate,auroc,DALE-CT-G2,Finetuned DINOv2,planned,0.0090,0.0008,0.0176,0.027,0.135,holm_15,false
+ctrate,auroc,DALE-CT-D1,Curia-2,planned,-0.0002,-0.0062,0.0060,0.998,0.998,holm_15,false
+ctrate,auroc,DALE-CT-D1,COLIPRI-CRM,planned,-0.0298,-0.0375,-0.0225,0.000,0.000,holm_15,true
+ctrate,auroc,DALE-CT-D1,Finetuned DINOv2,planned,0.0229,0.0156,0.0305,0.000,0.000,holm_15,true
+ctrate,auroc,DALE-CT-D2,Curia-2,planned,-0.0033,-0.0095,0.0036,0.361,0.722,holm_15,false
+ctrate,auroc,DALE-CT-D2,COLIPRI-CRM,planned,-0.0329,-0.0410,-0.0255,0.000,0.000,holm_15,true
+ctrate,auroc,DALE-CT-D2,Finetuned DINOv2,planned,0.0198,0.0124,0.0277,0.000,0.000,holm_15,true
+ctrate,auroc,DALE-CT-D1,DALE-CT-G1,added,0.0046,-0.0001,0.0093,0.056,0.952,bonferroni_17,false
+ctrate,auroc,DALE-CT-D2,DALE-CT-G2,added,0.0108,0.0054,0.0167,0.000,0.000,bonferroni_17,true
+ctrate,auprc,DALE-CT-G1,DALE-CT-U,planned,0.0177,0.0069,0.0291,0.007,0.042,holm_15,true
+ctrate,auprc,DALE-CT-G2,DALE-CT-G1,planned,-0.0120,-0.0237,-0.0012,0.031,0.155,holm_15,false
+ctrate,auprc,DALE-CT-D1,DALE-CT-G2,planned,0.0234,0.0131,0.0330,0.000,0.000,holm_15,true
+ctrate,auprc,DALE-CT-D2,DALE-CT-D1,planned,0.0077,-0.0017,0.0163,0.114,0.420,holm_15,false
+ctrate,auprc,DALE-CT-G2,DALE-CT-U,planned,0.0057,-0.0082,0.0193,0.429,0.429,holm_15,false
+ctrate,auprc,DALE-CT-D2,DALE-CT-U,planned,0.0368,0.0223,0.0493,0.000,0.000,holm_15,true
+ctrate,auprc,DALE-CT-G2,Curia-2,planned,-0.0422,-0.0556,-0.0269,0.000,0.000,holm_15,true
+ctrate,auprc,DALE-CT-G2,COLIPRI-CRM,planned,-0.0771,-0.0935,-0.0604,0.000,0.000,holm_15,true
+ctrate,auprc,DALE-CT-G2,Finetuned DINOv2,planned,0.0126,-0.0046,0.0276,0.152,0.420,holm_15,false
+ctrate,auprc,DALE-CT-D1,Curia-2,planned,-0.0188,-0.0311,-0.0053,0.004,0.028,holm_15,true
+ctrate,auprc,DALE-CT-D1,COLIPRI-CRM,planned,-0.0537,-0.0702,-0.0373,0.000,0.000,holm_15,true
+ctrate,auprc,DALE-CT-D1,Finetuned DINOv2,planned,0.0360,0.0193,0.0495,0.000,0.000,holm_15,true
+ctrate,auprc,DALE-CT-D2,Curia-2,planned,-0.0111,-0.0243,0.0022,0.105,0.420,holm_15,false
+ctrate,auprc,DALE-CT-D2,COLIPRI-CRM,planned,-0.0460,-0.0632,-0.0293,0.000,0.000,holm_15,true
+ctrate,auprc,DALE-CT-D2,Finetuned DINOv2,planned,0.0437,0.0270,0.0572,0.000,0.000,holm_15,true
+ctrate,auprc,DALE-CT-D1,DALE-CT-G1,added,0.0114,0.0011,0.0204,0.031,0.527,bonferroni_17,false
+ctrate,auprc,DALE-CT-D2,DALE-CT-G2,added,0.0311,0.0203,0.0410,0.000,0.000,bonferroni_17,true
+rad_frozen,auroc,DALE-CT-G1,DALE-CT-U,planned,0.0018,-0.0197,0.0230,0.853,1.000,holm_15,false
+rad_frozen,auroc,DALE-CT-G2,DALE-CT-G1,planned,-0.0246,-0.0448,-0.0049,0.016,0.128,holm_15,false
+rad_frozen,auroc,DALE-CT-D1,DALE-CT-G2,planned,0.0157,-0.0021,0.0333,0.093,0.465,holm_15,false
+rad_frozen,auroc,DALE-CT-D2,DALE-CT-D1,planned,-0.0017,-0.0192,0.0157,0.895,1.000,holm_15,false
+rad_frozen,auroc,DALE-CT-G2,DALE-CT-U,planned,-0.0228,-0.0456,0.0005,0.060,0.360,holm_15,false
+rad_frozen,auroc,DALE-CT-D2,DALE-CT-U,planned,-0.0088,-0.0285,0.0118,0.397,1.000,holm_15,false
+rad_frozen,auroc,DALE-CT-G2,Curia-2,planned,-0.0686,-0.0933,-0.0435,0.000,0.000,holm_15,true
+rad_frozen,auroc,DALE-CT-G2,COLIPRI-CRM,planned,-0.1609,-0.1853,-0.1361,0.000,0.000,holm_15,true
+rad_frozen,auroc,DALE-CT-G2,Finetuned DINOv2,planned,-0.0393,-0.0643,-0.0142,0.004,0.036,holm_15,true
+rad_frozen,auroc,DALE-CT-D1,Curia-2,planned,-0.0528,-0.0787,-0.0271,0.000,0.000,holm_15,true
+rad_frozen,auroc,DALE-CT-D1,COLIPRI-CRM,planned,-0.1452,-0.1702,-0.1205,0.000,0.000,holm_15,true
+rad_frozen,auroc,DALE-CT-D1,Finetuned DINOv2,planned,-0.0235,-0.0524,0.0058,0.093,0.465,holm_15,false
+rad_frozen,auroc,DALE-CT-D2,Curia-2,planned,-0.0545,-0.0796,-0.0292,0.000,0.000,holm_15,true
+rad_frozen,auroc,DALE-CT-D2,COLIPRI-CRM,planned,-0.1469,-0.1699,-0.1230,0.000,0.000,holm_15,true
+rad_frozen,auroc,DALE-CT-D2,Finetuned DINOv2,planned,-0.0252,-0.0518,-0.0001,0.049,0.343,holm_15,false
+rad_frozen,auroc,DALE-CT-D1,DALE-CT-G1,added,-0.0089,-0.0292,0.0113,0.393,1.000,bonferroni_17,false
+rad_frozen,auroc,DALE-CT-D2,DALE-CT-G2,added,0.0140,-0.0060,0.0339,0.148,1.000,bonferroni_17,false
+rad_frozen,auprc,DALE-CT-G1,DALE-CT-U,planned,0.0055,-0.0168,0.0288,0.570,1.000,holm_15,false
+rad_frozen,auprc,DALE-CT-G2,DALE-CT-G1,planned,-0.0325,-0.0541,-0.0109,0.004,0.040,holm_15,true
+rad_frozen,auprc,DALE-CT-D1,DALE-CT-G2,planned,0.0208,0.0035,0.0381,0.030,0.189,holm_15,false
+rad_frozen,auprc,DALE-CT-D2,DALE-CT-D1,planned,-0.0067,-0.0236,0.0106,0.480,1.000,holm_15,false
+rad_frozen,auprc,DALE-CT-G2,DALE-CT-U,planned,-0.0270,-0.0476,-0.0044,0.022,0.176,holm_15,false
+rad_frozen,auprc,DALE-CT-D2,DALE-CT-U,planned,-0.0129,-0.0319,0.0078,0.224,1.000,holm_15,false
+rad_frozen,auprc,DALE-CT-G2,Curia-2,planned,-0.0541,-0.0796,-0.0285,0.000,0.000,holm_15,true
+rad_frozen,auprc,DALE-CT-G2,COLIPRI-CRM,planned,-0.1428,-0.1685,-0.1165,0.000,0.000,holm_15,true
+rad_frozen,auprc,DALE-CT-G2,Finetuned DINOv2,planned,-0.0272,-0.0520,-0.0037,0.027,0.189,holm_15,false
+rad_frozen,auprc,DALE-CT-D1,Curia-2,planned,-0.0333,-0.0595,-0.0101,0.005,0.045,holm_15,true
+rad_frozen,auprc,DALE-CT-D1,COLIPRI-CRM,planned,-0.1220,-0.1461,-0.0966,0.000,0.000,holm_15,true
+rad_frozen,auprc,DALE-CT-D1,Finetuned DINOv2,planned,-0.0064,-0.0319,0.0156,0.522,1.000,holm_15,false
+rad_frozen,auprc,DALE-CT-D2,Curia-2,planned,-0.0400,-0.0682,-0.0133,0.000,0.000,holm_15,true
+rad_frozen,auprc,DALE-CT-D2,COLIPRI-CRM,planned,-0.1287,-0.1529,-0.1026,0.000,0.000,holm_15,true
+rad_frozen,auprc,DALE-CT-D2,Finetuned DINOv2,planned,-0.0131,-0.0384,0.0104,0.271,1.000,holm_15,false
+rad_frozen,auprc,DALE-CT-D1,DALE-CT-G1,added,-0.0117,-0.0335,0.0086,0.256,1.000,bonferroni_17,false
+rad_frozen,auprc,DALE-CT-D2,DALE-CT-G2,added,0.0141,-0.0064,0.0331,0.144,1.000,bonferroni_17,false
+rad_retrained,auroc,DALE-CT-G1,DALE-CT-U,planned,0.0108,0.0002,0.0218,0.045,0.315,holm_15,false
+rad_retrained,auroc,DALE-CT-G2,DALE-CT-G1,planned,0.0079,-0.0011,0.0167,0.086,0.516,holm_15,false
+rad_retrained,auroc,DALE-CT-D1,DALE-CT-G2,planned,0.0035,-0.0052,0.0120,0.387,0.945,holm_15,false
+rad_retrained,auroc,DALE-CT-D2,DALE-CT-D1,planned,-0.0067,-0.0159,0.0029,0.166,0.825,holm_15,false
+rad_retrained,auroc,DALE-CT-G2,DALE-CT-U,planned,0.0187,0.0062,0.0314,0.002,0.020,holm_15,true
+rad_retrained,auroc,DALE-CT-D2,DALE-CT-U,planned,0.0156,0.0043,0.0272,0.009,0.072,holm_15,false
+rad_retrained,auroc,DALE-CT-G2,Curia-2,planned,-0.0291,-0.0440,-0.0139,0.000,0.000,holm_15,true
+rad_retrained,auroc,DALE-CT-G2,COLIPRI-CRM,planned,-0.0510,-0.0669,-0.0345,0.000,0.000,holm_15,true
+rad_retrained,auroc,DALE-CT-G2,Finetuned DINOv2,planned,-0.0079,-0.0226,0.0074,0.315,0.945,holm_15,false
+rad_retrained,auroc,DALE-CT-D1,Curia-2,planned,-0.0256,-0.0408,-0.0092,0.003,0.027,holm_15,true
+rad_retrained,auroc,DALE-CT-D1,COLIPRI-CRM,planned,-0.0475,-0.0640,-0.0299,0.000,0.000,holm_15,true
+rad_retrained,auroc,DALE-CT-D1,Finetuned DINOv2,planned,-0.0044,-0.0198,0.0115,0.569,0.945,holm_15,false
+rad_retrained,auroc,DALE-CT-D2,Curia-2,planned,-0.0322,-0.0476,-0.0155,0.001,0.011,holm_15,true
+rad_retrained,auroc,DALE-CT-D2,COLIPRI-CRM,planned,-0.0542,-0.0713,-0.0370,0.000,0.000,holm_15,true
+rad_retrained,auroc,DALE-CT-D2,Finetuned DINOv2,planned,-0.0110,-0.0259,0.0045,0.165,0.825,holm_15,false
+rad_retrained,auroc,DALE-CT-D1,DALE-CT-G1,added,0.0114,0.0034,0.0194,0.005,0.085,bonferroni_17,false
+rad_retrained,auroc,DALE-CT-D2,DALE-CT-G2,added,-0.0031,-0.0130,0.0066,0.553,1.000,bonferroni_17,false
+rad_retrained,auprc,DALE-CT-G1,DALE-CT-U,planned,0.0109,-0.0030,0.0264,0.114,0.756,holm_15,false
+rad_retrained,auprc,DALE-CT-G2,DALE-CT-G1,planned,0.0021,-0.0106,0.0157,0.775,1.000,holm_15,false
+rad_retrained,auprc,DALE-CT-D1,DALE-CT-G2,planned,0.0064,-0.0068,0.0170,0.343,1.000,holm_15,false
+rad_retrained,auprc,DALE-CT-D2,DALE-CT-D1,planned,-0.0038,-0.0170,0.0073,0.455,1.000,holm_15,false
+rad_retrained,auprc,DALE-CT-G2,DALE-CT-U,planned,0.0129,-0.0014,0.0297,0.087,0.696,holm_15,false
+rad_retrained,auprc,DALE-CT-D2,DALE-CT-U,planned,0.0155,-0.0014,0.0299,0.070,0.630,holm_15,false
+rad_retrained,auprc,DALE-CT-G2,Curia-2,planned,-0.0393,-0.0593,-0.0178,0.001,0.013,holm_15,true
+rad_retrained,auprc,DALE-CT-G2,COLIPRI-CRM,planned,-0.0443,-0.0680,-0.0187,0.000,0.000,holm_15,true
+rad_retrained,auprc,DALE-CT-G2,Finetuned DINOv2,planned,-0.0175,-0.0366,0.0039,0.108,0.756,holm_15,false
+rad_retrained,auprc,DALE-CT-D1,Curia-2,planned,-0.0329,-0.0537,-0.0111,0.004,0.040,holm_15,true
+rad_retrained,auprc,DALE-CT-D1,COLIPRI-CRM,planned,-0.0379,-0.0616,-0.0139,0.001,0.013,holm_15,true
+rad_retrained,auprc,DALE-CT-D1,Finetuned DINOv2,planned,-0.0111,-0.0327,0.0112,0.291,1.000,holm_15,false
+rad_retrained,auprc,DALE-CT-D2,Curia-2,planned,-0.0367,-0.0605,-0.0136,0.001,0.013,holm_15,true
+rad_retrained,auprc,DALE-CT-D2,COLIPRI-CRM,planned,-0.0417,-0.0668,-0.0193,0.000,0.000,holm_15,true
+rad_retrained,auprc,DALE-CT-D2,Finetuned DINOv2,planned,-0.0149,-0.0382,0.0054,0.140,0.756,holm_15,false
+rad_retrained,auprc,DALE-CT-D1,DALE-CT-G1,added,0.0085,-0.0061,0.0210,0.256,1.000,bonferroni_17,false
+rad_retrained,auprc,DALE-CT-D2,DALE-CT-G2,added,0.0026,-0.0128,0.0135,0.905,1.000,bonferroni_17,false

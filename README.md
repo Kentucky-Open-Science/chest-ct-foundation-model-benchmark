@@ -17,8 +17,34 @@ Maintained by Evan W. Damron. Apache-2.0. Companion to
 - `splits/` — the evaluation partitions, as scan identifiers
 - `results/` — all reported metrics, as CSV
 - `ctbench/` — the evaluation harness
-- `configs/` — protocol configurations (embedding extraction, volume-level probes, dense probes)
-- `tests/` — a synthetic end-to-end gate for the harness
+- `configs/` — protocol configurations (embedding extraction, volume-level probes, dense probes, paired tests)
+- `tests/` — unit tests and a synthetic end-to-end gate for the harness
+
+## DALE-CT models
+
+The DALE-CT paper (JMI version) evaluates five ViT-L/16 slice encoders trained
+from scratch on the CT-RATE training split with the same settings. They differ
+only in how they use annotations; each adds one use to the model before it:
+
+| Model | Weights | Use of annotations |
+|---|---|---|
+| DALE-CT-U | [`evn13/DALE-CT-U`](https://huggingface.co/evn13/DALE-CT-U) | none (unguided crops) |
+| DALE-CT-G1 | [`evn13/DALE-CT-G1`](https://huggingface.co/evn13/DALE-CT-G1) | local crops centered on TotalSegmentator anatomy |
+| DALE-CT-G2 | [`evn13/DALE-CT-G2`](https://huggingface.co/evn13/DALE-CT-G2) | adds abnormality-guided sampling (ReXGroundingCT masks) |
+| DALE-CT-D1 | [`evn13/DALE-CT-D1`](https://huggingface.co/evn13/DALE-CT-D1) | adds dense anatomy targets (118 TotalSegmentator classes) |
+| DALE-CT-D2 | [`evn13/DALE-CT-D2`](https://huggingface.co/evn13/DALE-CT-D2) | adds dense abnormality targets (ReXGroundingCT classes) |
+
+The weights are encoder-only and load with `timm.create_model("hf-hub:evn13/DALE-CT-D2",
+pretrained=True)`; in the harness their keys are `dale_ct_u`, `dale_ct_g1`,
+`dale_ct_g2`, `dale_ct_d1` and `dale_ct_d2`.
+
+The tables also list earlier checkpoints, marked "(earlier)": DALE-CT-0,
+DALE-CT-1S-v2 and DALE-CT-2S, released with the arXiv version of the paper, and
+DALE-CT-0-L, whose weights are not public. They are not among the five models of
+the JMI paper. Two facts about these runs are not in the arXiv version: the
+training run of DALE-CT-1S-v2 read all-zero masks, so it was not effectively
+TotalSegmentator-supervised, and none of the earlier runs with an auxiliary
+head updated it.
 
 ## Splits
 
@@ -37,6 +63,22 @@ tst00117,rad-chestct,rad_transfer,test
 | `ctrate_mil` | multi-abnormality classification (CT-RATE) | 3,942 | 1,000 | 992 |
 | `dense_probe` | ReX / TotalSegmentator coverage | 281 | 47 | 86 |
 | `rad_transfer` | external transfer (RAD-ChestCT) | 2,286 | 984 | 360 |
+
+The volume-level results in `results/` and in the JMI paper did not use the
+`ctrate_mil` validation split. `splits/dale_ct_jmi.csv` (experiment
+`ctrate_linear_probe`, same columns) holds the CT-RATE partition that
+reproduces them: 4,705 training, 237 validation and 992 test scans. Its test
+scans are those of `ctrate_mil`, and its training and validation scans together
+are the 4,942 training and validation scans of `ctrate_mil`; only the
+validation draw differs. The probe code drew 1,000 patients at random from all
+20,000 patients in the CT-RATE training label file (NumPy legacy generator,
+seed 42, `np.random.choice` without replacement over patient identifiers in
+order of first appearance). The 237 scans of the 4,942 whose patients fall in
+that draw form the validation split, and the rest form the training split.
+The same partition was used for every model. `ctbench.run_benchmark` makes
+this draw itself when the embedding directories hold the 4,942 scans and
+`train_label_path` is the full CT-RATE training label file. RAD-ChestCT used
+the `rad_transfer` split as given.
 
 The CT-RATE partitions are patient-disjoint. Note that CT-RATE assigns patient
 identifiers separately within its train and validation pools, so comparing
@@ -120,14 +162,19 @@ Linear multiple-instance probes over per-volume token bags.
 | Model | CT-RATE AUROC | CT-RATE AUPRC | RAD frozen AUROC | RAD retrained AUROC |
 |---|---|---|---|---|
 | COLIPRI-CRM | 0.8480 | 0.5799 | 0.7469 | 0.7982 |
-| DALE-CT-2S | 0.8247 | 0.5312 | 0.6252 | 0.7389 |
+| DALE-CT-2S (earlier) | 0.8247 | 0.5312 | 0.6252 | 0.7389 |
 | Curia-2 | 0.8184 | 0.5450 | 0.6545 | 0.7763 |
-| DALE-CT-0-L | 0.8156 | 0.5206 | 0.6281 | 0.7572 |
+| DALE-CT-D1 | 0.8182 | 0.5262 | 0.6017 | 0.7507 |
+| DALE-CT-0-L (earlier) | 0.8156 | 0.5206 | 0.6281 | 0.7572 |
+| DALE-CT-D2 | 0.8152 | 0.5339 | 0.6000 | 0.7440 |
+| DALE-CT-G1 | 0.8137 | 0.5148 | 0.6106 | 0.7392 |
 | Tangerine | 0.8136 | 0.5189 | 0.6851 | 0.7825 |
-| DALE-CT-1S-v2 | 0.8098 | 0.5074 | 0.6284 | 0.7334 |
+| DALE-CT-1S-v2 (earlier) | 0.8098 | 0.5074 | 0.6284 | 0.7334 |
 | Curia | 0.8094 | 0.5220 | 0.6296 | 0.7712 |
 | TAP-CT-B (2.5D) | 0.8091 | 0.5140 | 0.6312 | 0.7531 |
-| DALE-CT-0 | 0.8057 | 0.5112 | 0.5946 | 0.7477 |
+| DALE-CT-0 (earlier) | 0.8057 | 0.5112 | 0.5946 | 0.7477 |
+| DALE-CT-G2 | 0.8043 | 0.5028 | 0.5860 | 0.7472 |
+| DALE-CT-U | 0.7970 | 0.4971 | 0.6088 | 0.7285 |
 | Finetuned DINOv2 | 0.7953 | 0.4902 | 0.6252 | 0.7550 |
 | TAP-CT-B (3D) | 0.7884 | 0.4893 | 0.6348 | 0.7320 |
 | Merlin | 0.7810 | 0.4631 | 0.6566 | 0.7177 |
@@ -138,11 +185,34 @@ Linear multiple-instance probes over per-volume token bags.
 Macro averages. CT-RATE test n=992; RAD-ChestCT test n=360. The frozen arm
 applies the CT-RATE-trained classifier directly to RAD-ChestCT; the retrained
 arm keeps the encoder frozen and fits a new classifier on the RAD-ChestCT
-training split. Point estimates come from the validation-selected probe; the
-seed-variance stage behind the reported spreads did not run uniformly for the
-3D baselines (`n_seeds` in `results/ctrate_indomain.csv`: 5 for the 2D models,
-4 for COLIPRI-CRM, 1 for the remaining 3D baselines), while the bootstrap CIs
-are computed identically for every model.
+training split. CT-RATE values come from the validation-selected probe (probe
+seed 0); RAD-ChestCT values are means over the probe seeds. The number of
+probe seeds (`n_seeds`) is 5 for every model except CT-CLIP, CT-FM and Merlin
+(1) and COLIPRI-CRM (4 on CT-RATE, 1 on RAD-ChestCT); the bootstrap CIs are
+computed identically for every model.
+
+Per-class AUROC is in `results/*_per_class.csv`. For CT-RATE there are two
+files: `ctrate_per_class.csv` holds probe seed 0, like `ctrate_indomain.csv`,
+and `ctrate_per_class_seed_mean.csv` holds the mean over probe seeds, as in the
+per-class appendix table of the JMI paper. The RAD-ChestCT per-class files hold
+seed means. `python -m ctbench.export_results` writes a model's rows and
+columns into all of these tables from the outputs of `ctbench.run_benchmark`.
+
+### Paired comparisons
+
+`results/paired_tests.csv` holds the paired comparisons reported in the JMI
+paper, in each of the three settings (CT-RATE, RAD-ChestCT direct transfer,
+RAD-ChestCT retrained classifier) and for macro AUROC and AUPRC. Both models of
+a pair are scored on the same 2,000 bootstrap resamples of the test scans (the
+resamples behind the CIs above), and the difference is computed within each
+resample. The file gives the difference, its 95% percentile interval and a
+two-sided p-value: twice the smaller of the fractions of resampled differences
+at or below zero and above zero, with a resolution of 0.001 (a value of 0.000
+means p < 0.001). Fifteen comparisons were planned per setting and are
+Holm-corrected together within each setting and metric (`family` `planned`).
+Two were added after the planned results were seen (DALE-CT-D1 minus
+DALE-CT-G1, DALE-CT-D2 minus DALE-CT-G2) and count as significant only when
+p < 0.05/17 (`family` `added`; `p_adjusted` is the Bonferroni value).
 
 ### Dense localization
 
@@ -159,13 +229,13 @@ and probe selection details.
 | TAP-CT-B (2D) | 2D patch tokens | 0.9283 | 0.9777 |
 | TAP-CT-B (3D) | chunked volumetric tokens | 0.9018 | 0.9647 |
 | Finetuned DINOv2 | 2D patch tokens | 0.9473 | 0.9644 |
-| DALE-CT-2S | 2D patch tokens | 0.9120 | 0.9632 |
-| DALE-CT-0-L | 2D patch tokens | 0.9247 | 0.9607 |
-| DALE-CT-0 | 2D patch tokens | 0.8926 | 0.9546 |
+| DALE-CT-2S (earlier) | 2D patch tokens | 0.9120 | 0.9632 |
+| DALE-CT-0-L (earlier) | 2D patch tokens | 0.9247 | 0.9607 |
+| DALE-CT-0 (earlier) | 2D patch tokens | 0.8926 | 0.9546 |
 | Tangerine | volumetric tokens | 0.9164 | 0.9167 |
 | CT-FM | sliding-window tokens | 0.7531 | 0.9121 |
 | COLIPRI-CRM | volumetric tokens | 0.9536 | 0.8850 |
-| DALE-CT-1S-v2 | 2D patch tokens | 0.8733 | 0.8704 |
+| DALE-CT-1S-v2 (earlier) | 2D patch tokens | 0.8733 | 0.8704 |
 | CT-CLIP | volumetric tokens | 0.5230 | 0.5137 |
 
 Labels are computed against each model's own token geometry rather than a
@@ -176,6 +246,56 @@ encoders. TAP-CT's 2.5D and 3D variants process fixed-depth chunks, so their
 labels pool over each token's chunk footprint (per-slice 14×14 for 2.5D; four
 slices by 28×28 for 3D), and Tangerine's cover its 16³ grid over the resampled
 volume.
+
+These results use the dense protocol described under Usage. The JMI paper
+probes the five DALE-CT models and Finetuned DINOv2 under a revised protocol,
+reported separately below.
+
+### Dense probes, JMI protocol
+
+`results/dense_probes_jmi.csv` holds the slice-level (`cls`) and patch-level
+(`patch`) probes of the JMI paper on the same 414 annotated scans (test split:
+86 scans from 77 patients). The protocol differs from that of
+`results/dense_probes.csv`, so the two files are not comparable:
+
+- Slice-level probes are one-vs-rest L2-regularized logistic regressions on
+  standardized `[CLS]` features, with the penalty chosen from 15 values (1e-6 to
+  10) by five-fold patient-grouped cross-validation on the training and
+  validation splits, refit with L-BFGS.
+- Patch-level probes are linear layers on standardized patch tokens of every
+  fourth slice, trained with AdamW for 12 epochs at batch size 4,096, with the
+  learning rate (1e-5 to 3e-2) and epoch selected by validation macro AUPRC.
+- Labels: 14 ReXGroundingCT classes (binary) and 117 TotalSegmentator classes
+  (coverage fractions for training); every probe is scored on presence. A class
+  is scored when the test split holds at least five patients with it and one
+  negative, for every model: 8 ReX classes, 92 TotalSegmentator classes at the
+  slice level and 91 at the patch level.
+- CIs come from 2,000 bootstrap resamples of the 77 test patients (all rows of a
+  drawn patient enter together; the same resamples for every model). Resamples
+  in which a scored class has no positive or no negative row are left out
+  (`n_resamples` gives the number kept).
+
+| Model | ReX slice AUROC | ReX slice AUPRC | ReX patch AUROC | ReX patch AUPRC | TS slice AUROC | TS slice AUPRC | TS patch AUROC | TS patch AUPRC |
+|---|---|---|---|---|---|---|---|---|
+| Finetuned DINOv2 | 0.7423 | 0.0959 | 0.9292 | 0.0784 | 0.9633 | 0.8882 | 0.9959 | 0.7760 |
+| DALE-CT-U | 0.7918 | 0.1148 | 0.9313 | 0.0445 | 0.9726 | 0.9237 | 0.9903 | 0.6305 |
+| DALE-CT-G1 | 0.8158 | 0.1493 | 0.9389 | 0.0535 | 0.9750 | 0.9292 | 0.9892 | 0.6487 |
+| DALE-CT-G2 | 0.8263 | 0.1383 | 0.9358 | 0.0498 | 0.9738 | 0.9235 | 0.9908 | 0.6208 |
+| DALE-CT-D1 | 0.8316 | 0.1494 | 0.9535 | 0.0611 | 0.9757 | 0.9399 | 0.9957 | 0.7837 |
+| DALE-CT-D2 | 0.8286 | 0.1578 | 0.9422 | 0.0838 | 0.9789 | 0.9416 | 0.9955 | 0.7947 |
+
+`results/dense_probes_jmi_paired.csv` gives the paired differences between
+consecutive DALE-CT models on the same patient resamples, with p-values
+Holm-corrected over the four differences of each column and metric, and the
+per-class differences between DALE-CT-D2 and DALE-CT-D1 for the ReX patch probe.
+The per-class rows have empty p-value cells by design: the paper reports
+intervals only for them.
+
+These probes are not fitted by the code in this repository. They are fitted in
+the [DALE-CT training repository](https://github.com/Kentucky-Open-Science/DALE-CT)
+(`scripts/run_model_comparison_probes.py` with `configs/dense_probes.yaml`,
+protocol `dense_v5`), and `scripts/export_dense_scores.py` there writes the
+per-row test scores that the bootstrap here consumes (see Paired tests).
 
 CT-CLIP's near-chance result reflects its tokenizer rather than an alignment
 error. The token layout was checked against the upstream CTViT implementation,
@@ -303,10 +423,62 @@ validation split, and 2,000-resample bootstrap confidence intervals. Resample
 indices are fixed per task and shared across models, so paired comparisons
 remain valid.
 
-Dense protocol: a linear layer on frozen tokens, trained for 15,000 steps with
-SGD, learning rate selected from a four-point grid by validation AUPRC.
+Dense protocol (`results/dense_probes.csv`): a linear layer on frozen tokens,
+trained for 15,000 steps with SGD, learning rate selected from a four-point grid
+by validation AUPRC. The JMI protocol is described under Results.
+
+## Paired tests
+
+The scan-level paired bootstrap reads the per-run predictions that
+`run_benchmark` writes (`<model>_<setting>_seed<s>.npz`) and runs the
+comparisons listed in `configs/paired_tests.yaml`:
+
+```bash
+python -m ctbench.paired_tests --config configs/paired_tests.yaml \
+    --out-json $CTBENCH_OUTPUT_ROOT/paired_tests.json --out-csv results/paired_tests.csv \
+    --workers 16
+```
+
+The full run (2,000 resamples, all comparisons in three settings) takes about
+80 minutes on one core; `--workers` spreads the resamples over processes.
+
+The estimand is probe seed 0 on CT-RATE and the mean over probe seeds on
+RAD-ChestCT, computed within each resample. The functions (`paired_bootstrap`,
+`holm`, `p_two_sided`) can also be called directly on arrays of labels and
+scores.
+
+The patient-level bootstrap of the dense probes takes the per-row test scores
+written by `scripts/export_dense_scores.py` in the DALE-CT training repository:
+`<scores_dir>/<task>_<probe>/<model>.npz`, with `scores` (float32, rows by
+classes), `labels` (bool), `patient` (one string per row) and `classes`; the
+Finetuned DINOv2 file is `dinov2_finetuned.npz`. The settings are in
+`configs/dense_bootstrap.yaml`:
+
+```bash
+# in the DALE-CT training repository, after run_model_comparison_probes.py
+python scripts/export_dense_scores.py --config configs/dense_probes.yaml \
+    --out-root <probe_out_root> --scores-dir <scores_dir>
+# here, once per column (rex_cls, rex_patch, totalseg_cls, totalseg_patch)
+python -m ctbench.dense.patient_bootstrap --config configs/dense_bootstrap.yaml \
+    --column rex_patch --scores <scores_dir>/rex_patch --save-dist rex_patch_dist.npz \
+    --out-json rex_patch.json
+python -m ctbench.dense.patient_bootstrap --config configs/dense_bootstrap.yaml \
+    --tables rex_cls.json rex_patch.json totalseg_cls.json totalseg_patch.json \
+    --out-dir results
+```
+
+Per-class AP and ROC AUC of each resample are computed exactly, as
+scikit-learn defines them with every row weighted by its patient's multiplicity,
+so each class is sorted once per model. `--from-dist` summarizes saved per-class
+distributions without rescoring.
 
 ## Testing
+
+The unit tests run on CPU with synthetic data in a few seconds:
+
+```bash
+python -m pytest tests/
+```
 
 `tests/smoke_synthetic.py` runs the volume-level chain (select, variance,
 frozen transfer, bootstrap aggregate) and both dense probes end-to-end on
@@ -330,6 +502,10 @@ requires labels at the new model's token geometry; `ctbench/dense/` contains
 generators for slice, volumetric, and sliding-window layouts.
 
 ## Citation
+
+The JMI version of the paper, "Label-guided sampling and dense auxiliary
+supervision for self-supervised 2D chest CT encoders", is under review at the
+Journal of Medical Imaging. Until it is published, cite the arXiv version:
 
 ```bibtex
 @article{damron2026dalect,

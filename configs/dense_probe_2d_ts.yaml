@@ -25,6 +25,11 @@ embeddings:
 
   # Models to evaluate (must match subdirectory names)
   models:
+    - dale_ct_u
+    - dale_ct_g1
+    - dale_ct_g2
+    - dale_ct_d1
+    - dale_ct_d2
     - dale_ct_0
     - dale_ct_2s
     - dale_ct_1s_v2

@@ -1,0 +1,63 @@
+# =============================================================================
+# Paired bootstrap tests between models (ctbench.paired_tests)
+# =============================================================================
+# The comparisons reported in the DALE-CT JMI paper. Each pair [a, b] is tested
+# as a - b in every setting and for macro AUROC and macro AUPRC, on the shared
+# bootstrap resamples of run_benchmark (same seeds as configs/error_bars.yaml).
+#
+#   python -m ctbench.paired_tests --config configs/paired_tests.yaml \
+#       --out-json $CTBENCH_OUTPUT_ROOT/paired_tests.json --out-csv results/paired_tests.csv
+#
+# Reads the per-run predictions written by run_benchmark (variance and frozen
+# modes): <per_run_dir>/<model>_<setting>_seed<s>.{npz,json}.
+# =============================================================================
+
+per_run_dir: ${oc.env:CTBENCH_OUTPUT_ROOT,./outputs}/error_bars/per_run
+
+n_resamples: 2000
+ci_percentiles: [2.5, 97.5]
+alpha: 0.05
+
+# Estimand per setting: probe seed 0 (seed0) or the mean over the available
+# probe seeds (seed_mean), as in the paper's tables.
+settings:
+  ctrate:        {seed: 2024, estimand: seed0}
+  rad_frozen:    {seed: 2025, estimand: seed_mean}
+  rad_retrained: {seed: 2025, estimand: seed_mean}
+
+# Planned comparisons: Holm-corrected together within each setting and metric.
+planned:
+  # each model minus the model before it
+  - [dale_ct_g1, dale_ct_u]
+  - [dale_ct_g2, dale_ct_g1]
+  - [dale_ct_d1, dale_ct_g2]
+  - [dale_ct_d2, dale_ct_d1]
+  # both sampling steps, and all four steps
+  - [dale_ct_g2, dale_ct_u]
+  - [dale_ct_d2, dale_ct_u]
+  # against the strongest public 2D and 3D encoders and Finetuned DINOv2
+  - [dale_ct_g2, curia_2]
+  - [dale_ct_g2, colipri]
+  - [dale_ct_g2, dinov2_finetuned]
+  - [dale_ct_d1, curia_2]
+  - [dale_ct_d1, colipri]
+  - [dale_ct_d1, dinov2_finetuned]
+  - [dale_ct_d2, curia_2]
+  - [dale_ct_d2, colipri]
+  - [dale_ct_d2, dinov2_finetuned]
+
+# Comparisons added after the planned results were seen: significant only when
+# p < alpha / (planned + added), i.e. 0.05 / 17.
+added:
+  - [dale_ct_d1, dale_ct_g1]
+  - [dale_ct_d2, dale_ct_g2]
+
+display_names:
+  dale_ct_u: DALE-CT-U
+  dale_ct_g1: DALE-CT-G1
+  dale_ct_g2: DALE-CT-G2
+  dale_ct_d1: DALE-CT-D1
+  dale_ct_d2: DALE-CT-D2
+  curia_2: Curia-2
+  colipri: COLIPRI-CRM
+  dinov2_finetuned: Finetuned DINOv2

@@ -40,6 +40,11 @@ models:
   # from the HF Hub via ctbench.backbones.hf_loader; nothing to download by
   # hand. Add "weights_path: /path/to/model.safetensors" to any entry to load
   # a local checkpoint instead.
+  dale_ct_u: {}
+  dale_ct_g1: {}
+  dale_ct_g2: {}
+  dale_ct_d1: {}
+  dale_ct_d2: {}
   dale_ct_0: {}
   dale_ct_1s_v2: {}
   dale_ct_2s: {}

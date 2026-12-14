@@ -31,7 +31,7 @@ def main():
     ap.add_argument("--hu_dir", required=True)
     ap.add_argument("--out_root", required=True)
     ap.add_argument("--weights", default=None,
-                    help="override spec weights dir (DGX path)")
+                    help="override spec weights dir")
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
 

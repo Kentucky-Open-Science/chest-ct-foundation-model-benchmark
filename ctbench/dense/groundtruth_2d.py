@@ -95,6 +95,11 @@ TOTALSEG_CLASSES = [
 
 # Patch grid sizes for each model at 256x256 input
 PATCH_GRID_SIZES = {
+    "dale_ct_u": 16,     # patch_size=16, 256/16=16
+    "dale_ct_g1": 16,     # patch_size=16, 256/16=16
+    "dale_ct_g2": 16,     # patch_size=16, 256/16=16
+    "dale_ct_d1": 16,     # patch_size=16, 256/16=16
+    "dale_ct_d2": 16,     # patch_size=16, 256/16=16
     "dale_ct_0": 16,      # patch_size=16, 256/16=16
     "dale_ct_1s": 18,     # patch_size=14, 256/14≈18 (actually 18.28, floor to 18)
     "dale_ct_2s": 16,     # patch_size=16, 256/16=16
