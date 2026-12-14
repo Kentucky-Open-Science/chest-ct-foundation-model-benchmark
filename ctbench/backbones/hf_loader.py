@@ -31,7 +31,7 @@ BACKBONE_SPECS = {
     # --- The five DALE-CT models of the JMI paper: ViT-L/16 encoders trained from
     #     scratch on CT-RATE with the same settings, differing only in how they use
     #     annotations (U: none; G1: anatomy-guided crops; G2: adds abnormality-guided
-    #     sampling; D1: adds dense anatomy targets; D2: adds dense abnormality targets).
+    #     sampling; D1: adds dense anatomy supervision; D2: adds dense abnormality supervision).
     #     Encoder-only weights; same layout and preprocessing as DALE-CT-2S. ---
     "dale_ct_u": {
         "repo_id": "evn13/DALE-CT-U",

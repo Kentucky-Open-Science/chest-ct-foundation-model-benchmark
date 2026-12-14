@@ -31,8 +31,8 @@ only in how they use annotations; each adds one use to the model before it:
 | DALE-CT-U | [`evn13/DALE-CT-U`](https://huggingface.co/evn13/DALE-CT-U) | none (unguided crops) |
 | DALE-CT-G1 | [`evn13/DALE-CT-G1`](https://huggingface.co/evn13/DALE-CT-G1) | local crops centered on TotalSegmentator anatomy |
 | DALE-CT-G2 | [`evn13/DALE-CT-G2`](https://huggingface.co/evn13/DALE-CT-G2) | adds abnormality-guided sampling (ReXGroundingCT masks) |
-| DALE-CT-D1 | [`evn13/DALE-CT-D1`](https://huggingface.co/evn13/DALE-CT-D1) | adds dense anatomy targets (118 TotalSegmentator classes) |
-| DALE-CT-D2 | [`evn13/DALE-CT-D2`](https://huggingface.co/evn13/DALE-CT-D2) | adds dense abnormality targets (ReXGroundingCT classes) |
+| DALE-CT-D1 | [`evn13/DALE-CT-D1`](https://huggingface.co/evn13/DALE-CT-D1) | adds dense anatomy supervision (118 TotalSegmentator classes) |
+| DALE-CT-D2 | [`evn13/DALE-CT-D2`](https://huggingface.co/evn13/DALE-CT-D2) | adds dense abnormality supervision (ReXGroundingCT classes) |
 
 The weights are encoder-only and load with `timm.create_model("hf-hub:evn13/DALE-CT-D2",
 pretrained=True)`; in the harness their keys are `dale_ct_u`, `dale_ct_g1`,
@@ -159,7 +159,7 @@ intervals.
 
 Linear multiple-instance probes over per-volume token bags.
 
-| Model | CT-RATE AUROC | CT-RATE AUPRC | RAD frozen AUROC | RAD retrained AUROC |
+| Model | CT-RATE AUROC | CT-RATE AUPRC | RAD direct-transfer AUROC | RAD refit-probe AUROC |
 |---|---|---|---|---|
 | COLIPRI-CRM | 0.8480 | 0.5799 | 0.7469 | 0.7982 |
 | DALE-CT-2S (earlier) | 0.8247 | 0.5312 | 0.6252 | 0.7389 |
@@ -182,10 +182,10 @@ Linear multiple-instance probes over per-volume token bags.
 | CT-FM | 0.7670 | 0.4211 | 0.5721 | 0.7273 |
 | CT-CLIP | 0.6040 | 0.2564 | 0.5116 | 0.5795 |
 
-Macro averages. CT-RATE test n=992; RAD-ChestCT test n=360. The frozen arm
-applies the CT-RATE-trained classifier directly to RAD-ChestCT; the retrained
-arm keeps the encoder frozen and fits a new classifier on the RAD-ChestCT
-training split. CT-RATE values come from the validation-selected probe (probe
+Macro averages. CT-RATE test n=992; RAD-ChestCT test n=360. Direct transfer
+(`rad_frozen`) applies the CT-RATE probe unchanged to RAD-ChestCT; the refit
+probe (`rad_retrained`) keeps the encoder frozen and refits the linear probe on
+the RAD-ChestCT training split. CT-RATE values come from the validation-selected probe (probe
 seed 0); RAD-ChestCT values are means over the probe seeds. The number of
 probe seeds (`n_seeds`) is 5 for every model except CT-CLIP, CT-FM and Merlin
 (1) and COLIPRI-CRM (4 on CT-RATE, 1 on RAD-ChestCT); the bootstrap CIs are
@@ -202,7 +202,7 @@ columns into all of these tables from the outputs of `ctbench.run_benchmark`.
 
 `results/paired_tests.csv` holds the paired comparisons reported in the JMI
 paper, in each of the three settings (CT-RATE, RAD-ChestCT direct transfer,
-RAD-ChestCT retrained classifier) and for macro AUROC and AUPRC. Both models of
+RAD-ChestCT refit probe) and for macro AUROC and AUPRC. Both models of
 a pair are scored on the same 2,000 bootstrap resamples of the test scans (the
 resamples behind the CIs above), and the difference is computed within each
 resample. The file gives the difference, its 95% percentile interval and a
