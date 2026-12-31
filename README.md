@@ -1,23 +1,19 @@
-# chest-ct-foundation-model-benchmark
+# Chest CT foundation model benchmark
 
-A single-protocol evaluation of frozen chest-CT foundation models.
+Code, evaluation splits and results for *Pretraining 2D chest CT encoders with anatomy and abnormality masks*.
 
-Published CT encoders are difficult to compare. Each reports results on its own
-data partition, under its own probing recipe, with its own preprocessing. This
-repository provides the components needed to compare them directly: a unified
-loader that normalizes heterogeneous encoders behind one interface, fixed
-patient-disjoint splits distributed as data, and a frozen-probe protocol applied
-identically to every model.
+[Training code](https://github.com/Kentucky-Open-Science/DALE-CT) · [Model weights](https://huggingface.co/collections/evn13/dale-ct-label-guided-sampling-and-dense-targets-6b20109d6ebb49901c491fdd) · [Scan classification](#volume-level-classification) · [Paired comparisons](results/paired_tests.csv) · [Slice and patch results](results/dense_probes_jmi.csv)
 
-Maintained by Evan W. Damron. Apache-2.0. Companion to
-[DALE-CT](https://github.com/Kentucky-Open-Science/DALE-CT).
+We compare frozen chest CT encoders using the same patient splits and
+probe selection procedure. The [`dale-ct` release](https://github.com/Kentucky-Open-Science/chest-ct-foundation-model-benchmark/tree/dale-ct)
+contains the code and results for the scan, slice and patch benchmarks.
 
-**JMI benchmark update.** The `dale-ct-jmi-v3` release uses the December 15
-rerun of COLIPRI-CRM, CT-CLIP, Merlin and CT-FM for volume classification.
-We corrected the inputs to these four encoders and refit their probes with
-five seeds. The tables include the new intervals, per-class scores and paired
-comparisons. The scan partitions, 2D results and dense probes are unchanged.
-The previous results remain available at `dale-ct-jmi-v2`.
+On December 15 we corrected the preprocessing for COLIPRI-CRM, CT-CLIP,
+Merlin and CT-FM and refit their probes with five seeds.
+The [previous results](https://github.com/Kentucky-Open-Science/chest-ct-foundation-model-benchmark/tree/dale-ct-jmi-v2)
+used the same scan partitions. The 2D results and dense probes are unchanged.
+
+Maintained by Evan W. Damron. Licensed under [Apache 2.0](LICENSE).
 
 ## Contents
 
@@ -29,9 +25,9 @@ The previous results remain available at `dale-ct-jmi-v2`.
 
 ## DALE-CT models
 
-The DALE-CT paper (JMI version) evaluates five ViT-L/16 slice encoders trained
-from scratch on the CT-RATE training split with the same settings. They differ
-only in how they use annotations; each adds one use to the model before it:
+We trained five ViT-L/16 encoders from scratch on the CT-RATE training split.
+The first three models vary the sampling rules. The last two use the same
+sampling rules as DALE-CT-G2 and add auxiliary losses.
 
 | Model | Weights | Use of annotations |
 |---|---|---|
@@ -48,7 +44,7 @@ pretrained=True)`; in the harness their keys are `dale_ct_u`, `dale_ct_g1`,
 The tables also list earlier checkpoints, marked "(earlier)": DALE-CT-0,
 DALE-CT-1S-v2 and DALE-CT-2S, released with the arXiv version of the paper, and
 DALE-CT-0-L, whose weights are not public. They are not among the five models of
-the JMI paper. Two facts about these runs are not in the arXiv version: the
+the revised paper. Two facts about these runs are not in the arXiv version: the
 training run of DALE-CT-1S-v2 read all-zero masks, so it was not effectively
 TotalSegmentator-supervised, and none of the earlier runs with an auxiliary
 head updated it.
@@ -71,7 +67,7 @@ tst00117,rad-chestct,rad_transfer,test
 | `dense_probe` | ReX / TotalSegmentator coverage | 281 | 47 | 86 |
 | `rad_transfer` | external transfer (RAD-ChestCT) | 2,286 | 984 | 360 |
 
-The volume-level results in `results/` and in the JMI paper did not use the
+The volume-level results in `results/` and in the revised paper did not use the
 `ctrate_mil` validation split. `splits/dale_ct_jmi.csv` (experiment
 `ctrate_linear_probe`, same columns) holds the CT-RATE partition that
 reproduces them: 4,705 training, 237 validation and 992 test scans. Its test
@@ -222,13 +218,13 @@ selected and fit a new probe on RAD-ChestCT with the encoder frozen.
 Per-class AUROC is in `results/*_per_class.csv`. For CT-RATE there are two
 files: `ctrate_per_class.csv` holds probe seed 0, like `ctrate_indomain.csv`,
 and `ctrate_per_class_seed_mean.csv` holds the mean over probe seeds, as in the
-per-class appendix table of the JMI paper. The RAD-ChestCT per-class files hold
+per-class appendix table of the revised paper. The RAD-ChestCT per-class files hold
 seed means. `python -m ctbench.export_results` writes a model's rows and
 columns into all of these tables from the outputs of `ctbench.run_benchmark`.
 
 ### Paired comparisons
 
-`results/paired_tests.csv` holds the paired comparisons reported in the JMI
+`results/paired_tests.csv` holds the paired comparisons reported in the revised
 paper, in each of the three settings (CT-RATE, RAD-ChestCT direct transfer,
 RAD-ChestCT refit probe) and for macro AUROC and AUPRC. Both models of
 a pair are scored on the same 2,000 bootstrap resamples of the test scans (the
@@ -278,14 +274,14 @@ labels pool over each token's chunk footprint (per-slice 14×14 for 2.5D; four
 slices by 28×28 for 3D), and Tangerine's cover its 16³ grid over the resampled
 volume.
 
-These results use the dense protocol described under Usage. The JMI paper
+These results use the dense protocol described under Usage. The revised paper
 probes the five DALE-CT models and Finetuned DINOv2 under a revised protocol,
 reported separately below.
 
-### Dense probes, JMI protocol
+### Dense probes in the revised paper
 
 `results/dense_probes_jmi.csv` holds the slice-level (`cls`) and patch-level
-(`patch`) probes of the JMI paper on the same 414 annotated scans (test split:
+(`patch`) probes of the revised paper on the same 414 annotated scans (test split:
 86 scans from 77 patients). The protocol differs from that of
 `results/dense_probes.csv`, so the two files are not comparable:
 
@@ -405,7 +401,7 @@ Use a fresh `CTBENCH_OUTPUT_ROOT` for probe fits and predictions.
 
 ```bash
 set -e
-export CTBENCH_OUTPUT_ROOT=./outputs/jmi-v3
+export CTBENCH_OUTPUT_ROOT=./outputs/dale-ct
 model=colipri
 for split in ctrate_train ctrate_valid rad; do
     python -m ctbench.embed --config configs/benchmark_embeddings.yaml \
@@ -465,7 +461,7 @@ remain valid.
 
 Dense protocol (`results/dense_probes.csv`): a linear layer on frozen tokens,
 trained for 15,000 steps with SGD, learning rate selected from a four-point grid
-by validation AUPRC. The JMI protocol is described under Results.
+by validation AUPRC. The revised protocol is described under Results.
 
 ## Paired tests
 
@@ -543,9 +539,7 @@ generators for slice, volumetric, and sliding-window layouts.
 
 ## Citation
 
-The JMI version of the paper, "Label-guided sampling and dense auxiliary
-supervision for self-supervised 2D chest CT encoders", is under review at the
-Journal of Medical Imaging. Until it is published, cite the arXiv version:
+The following citation refers to the earlier [arXiv preprint](https://arxiv.org/abs/2606.07775).
 
 ```bibtex
 @article{damron2026dalect,
@@ -553,6 +547,7 @@ Journal of Medical Imaging. Until it is published, cite the arXiv version:
             World Model of Chest CT},
   author = {Damron, Evan W. and Gokmen, Mahmut S. and Klusty, Mitchell A. and
             Leach, Caroline N. and Collier, Emily B. and Bumgardner, V. K. Cody},
+  journal = {arXiv preprint arXiv:2606.07775},
   year   = {2026}
 }
 ```
