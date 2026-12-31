@@ -127,6 +127,9 @@ def main():
     config = OmegaConf.load(args.config)
     spec_override = OmegaConf.to_container(config.models[args.model_key],
                                            resolve=True)
+    # The historical dense targets use the full resized grid, before the
+    # orientation, spacing and crop changes in the volume-level comparison.
+    spec_override["native_preproc"] = False
     model, spec = load_benchmark_model(args.model_key, device=device,
                                        spec_override=spec_override)
 

@@ -12,6 +12,13 @@ identically to every model.
 Maintained by Evan W. Damron. Apache-2.0. Companion to
 [DALE-CT](https://github.com/Kentucky-Open-Science/DALE-CT).
 
+**JMI benchmark update.** The `dale-ct-jmi-v3` release uses the December 15
+rerun of COLIPRI-CRM, CT-CLIP, Merlin and CT-FM for volume classification.
+We corrected the inputs to these four encoders and refit their probes with
+five seeds. The tables include the new intervals, per-class scores and paired
+comparisons. The scan partitions, 2D results and dense probes are unchanged.
+The previous results remain available at `dale-ct-jmi-v2`.
+
 ## Contents
 
 - `splits/` — the evaluation partitions, as scan identifiers
@@ -30,7 +37,7 @@ only in how they use annotations; each adds one use to the model before it:
 |---|---|---|
 | DALE-CT-U | [`evn13/DALE-CT-U`](https://huggingface.co/evn13/DALE-CT-U) | none (unguided crops) |
 | DALE-CT-G1 | [`evn13/DALE-CT-G1`](https://huggingface.co/evn13/DALE-CT-G1) | local crops centered on TotalSegmentator anatomy |
-| DALE-CT-G2 | [`evn13/DALE-CT-G2`](https://huggingface.co/evn13/DALE-CT-G2) | adds abnormality-guided sampling (ReXGroundingCT masks) |
+| DALE-CT-G2 | [`evn13/DALE-CT-G2`](https://huggingface.co/evn13/DALE-CT-G2) | adds crops centered on ReXGroundingCT abnormalities and oversamples slabs with positive masks |
 | DALE-CT-D1 | [`evn13/DALE-CT-D1`](https://huggingface.co/evn13/DALE-CT-D1) | adds dense anatomy supervision (118 TotalSegmentator classes) |
 | DALE-CT-D2 | [`evn13/DALE-CT-D2`](https://huggingface.co/evn13/DALE-CT-D2) | adds dense abnormality supervision (ReXGroundingCT classes) |
 
@@ -130,6 +137,29 @@ sharded-tar reader is retained for the CT-RATE training split under
 before applying the manifest filter, so a resumed run re-reads every volume it
 has already processed.
 
+### Inputs for the four 3D volume classifiers
+
+Keep the CT-RATE training and validation metadata CSVs in
+`$CTBENCH_DATA_ROOT/CT-RATE/dataset/metadata/` after conversion.
+The extractor reads `ZSpacing`, `XYSpacing` and `PatientPosition` for each
+volume. The stored axes are SLP for head-first scans and ILP for feet-first
+scans. The RAD-ChestCT `.npz` files use IPL axes and 0.8 mm isotropic spacing.
+Each letter gives the anatomical direction of increasing indices along one
+array axis. Spacings and sizes below follow the listed axis order.
+
+| Model | Axes | Spacing (mm) | HU window and output range | Input grid |
+|---|---|---|---|---|
+| COLIPRI-CRM | RAS | 2 × 2 × 2 | [−1000, 1000] to [−1, 1] | 192 × 192 × 192 |
+| CT-CLIP | SLP | 1.5 × 0.75 × 0.75 | [−1000, 1000] to [−1, 1] | 240 × 480 × 480 |
+| Merlin | RAS | 1.5 × 1.5 × 3 | [−1000, 1000] to [0, 1] | 224 × 224 × 160 |
+| CT-FM | SPL | 3 × 1 × 1 | [−1024, 2048] to [0, 1] | 24 × 128 × 128 per window |
+
+The extractor resamples each scan and centers it by cropping or padding for
+the first three models. For CT-CLIP we put all scans in head-first order,
+including feet-first CT-RATE and all RAD-ChestCT scans. CT-FM crops to the
+bounding box of voxels above 0 HU before scaling. It keeps every window at
+62.5% overlap.
+
 ## Preparing the labels
 
 The probes read three label CSVs under `CTBENCH_DATA_ROOT`, none distributed
@@ -161,7 +191,7 @@ Linear multiple-instance probes over per-volume token bags.
 
 | Model | CT-RATE AUROC | CT-RATE AUPRC | RAD direct-transfer AUROC | RAD refit-probe AUROC |
 |---|---|---|---|---|
-| COLIPRI-CRM | 0.8480 | 0.5799 | 0.7469 | 0.7982 |
+| COLIPRI-CRM | 0.8725 | 0.6273 | 0.7817 | 0.8206 |
 | DALE-CT-2S (earlier) | 0.8247 | 0.5312 | 0.6252 | 0.7389 |
 | Curia-2 | 0.8184 | 0.5450 | 0.6545 | 0.7763 |
 | DALE-CT-D1 | 0.8182 | 0.5262 | 0.6017 | 0.7507 |
@@ -177,19 +207,17 @@ Linear multiple-instance probes over per-volume token bags.
 | DALE-CT-U | 0.7970 | 0.4971 | 0.6088 | 0.7285 |
 | Finetuned DINOv2 | 0.7953 | 0.4902 | 0.6252 | 0.7550 |
 | TAP-CT-B (3D) | 0.7884 | 0.4893 | 0.6348 | 0.7320 |
-| Merlin | 0.7810 | 0.4631 | 0.6566 | 0.7177 |
+| Merlin | 0.7855 | 0.4719 | 0.6910 | 0.7395 |
+| CT-FM | 0.7850 | 0.4757 | 0.6809 | 0.7074 |
 | TAP-CT-B (2D) | 0.7719 | 0.4623 | 0.6098 | 0.7450 |
-| CT-FM | 0.7670 | 0.4211 | 0.5721 | 0.7273 |
-| CT-CLIP | 0.6040 | 0.2564 | 0.5116 | 0.5795 |
+| CT-CLIP | 0.6296 | 0.2739 | 0.5393 | 0.5858 |
 
-Macro averages. CT-RATE test n=992; RAD-ChestCT test n=360. Direct transfer
-(`rad_frozen`) applies the CT-RATE probe unchanged to RAD-ChestCT; the refit
-probe (`rad_retrained`) keeps the encoder frozen and refits the linear probe on
-the RAD-ChestCT training split. CT-RATE values come from the validation-selected probe (probe
-seed 0); RAD-ChestCT values are means over the probe seeds. The number of
-probe seeds (`n_seeds`) is 5 for every model except CT-CLIP, CT-FM and Merlin
-(1) and COLIPRI-CRM (4 on CT-RATE, 1 on RAD-ChestCT); the bootstrap CIs are
-computed identically for every model.
+The table reports macro averages on 992 CT-RATE and 360 RAD-ChestCT test
+scans. We selected the pooling method and learning rate on validation data
+and fit each selected configuration with five probe seeds. CT-RATE results
+use seed 0. RAD-ChestCT results average the five seeds. Direct transfer
+(`rad_frozen`) applies the CT-RATE probe unchanged. For `rad_retrained` we
+selected and fit a new probe on RAD-ChestCT with the encoder frozen.
 
 Per-class AUROC is in `results/*_per_class.csv`. For CT-RATE there are two
 files: `ctrate_per_class.csv` holds probe seed 0, like `ctrate_indomain.csv`,
@@ -214,7 +242,10 @@ Two were added after the planned results were seen (DALE-CT-D1 minus
 DALE-CT-G1, DALE-CT-D2 minus DALE-CT-G2) and count as significant only when
 p < 0.05/17 (`family` `added`; `p_adjusted` is the Bonferroni value).
 
-### Dense localization
+### Dense localization (earlier protocol)
+
+The earlier dense results retain the original token grids and preprocessing.
+The revised 3D inputs above apply only to volume classification.
 
 Linear probes on spatially-resolved features, predicting ReXGroundingCT finding
 masks (14 classes) and TotalSegmentator organ coverage (118 classes). Reported
@@ -297,12 +328,6 @@ the [DALE-CT training repository](https://github.com/Kentucky-Open-Science/DALE-
 protocol `dense_v5`), and `scripts/export_dense_scores.py` there writes the
 per-row test scores that the bootstrap here consumes (see Paired tests).
 
-CT-CLIP's near-chance result reflects its tokenizer rather than an alignment
-error. The token layout was checked against the upstream CTViT implementation,
-and the pipeline was validated by an axis-permutation diagnostic on COLIPRI, for
-which the assumed layout correlates with anatomy at 0.458 against 0.329 or below
-for every alternative ordering.
-
 ## Pretraining data and domain status
 
 Whether an evaluation is in-domain depends on what each encoder was pretrained
@@ -353,11 +378,14 @@ token, so the slice-level probe applies only to slice-based models.
 ```bash
 git clone https://github.com/Kentucky-Open-Science/chest-ct-foundation-model-benchmark
 cd chest-ct-foundation-model-benchmark
-pip install -r requirements.txt
+python -m pip install -r requirements.txt torch==2.9.1 torchvision==0.24.1 monai==1.6.2
 ```
 
-Filesystem locations are set through environment variables, each with a local
-default:
+The CPU tests use these versions on Python 3.12. MONAI 1.6.2 uses
+`torch.jit.interface`, which is unavailable in PyTorch 2.16.0. See
+`requirements.txt` for the model-specific packages installed separately.
+
+Set the paths with these environment variables.
 
 | Variable | Default | Contents |
 |---|---|---|
@@ -369,29 +397,41 @@ default:
 
 ## Usage
 
-Evaluation is separated at the embedding boundary, so each encoder is run once
-and probes are run as often as needed.
+The example below runs all three volume evaluations for COLIPRI-CRM.
+Use the same steps with `ct_clip`, `merlin`, `ct_fm` or another model key.
+The four 3D models use `benchmark_3d_native/` under `CTBENCH_FEATURES_ROOT`
+so extraction skips only embeddings made with the revised preprocessing.
+Use a fresh `CTBENCH_OUTPUT_ROOT` for probe fits and predictions.
 
 ```bash
-# extract frozen embeddings (once per model x split; --manifest restricts the
-# run to the benchmark's fixed splits)
-python -m ctbench.embed --config configs/benchmark_embeddings.yaml \
-    --model_key dale_ct_2s --split ctrate_train --manifest splits/splits.csv
-python -m ctbench.embed --config configs/benchmark_embeddings.yaml \
-    --model_key dale_ct_2s --split ctrate_valid --manifest splits/splits.csv
-python -m ctbench.embed --config configs/benchmark_embeddings.yaml \
-    --model_key dale_ct_2s --split rad --manifest splits/splits.csv
+set -e
+export CTBENCH_OUTPUT_ROOT=./outputs/jmi-v3
+model=colipri
+for split in ctrate_train ctrate_valid rad; do
+    python -m ctbench.embed --config configs/benchmark_embeddings.yaml \
+        --model_key "$model" --split "$split" --manifest splits/splits.csv
+done
 
-# volume-level probes: select the probe on validation, measure seed variance,
-# run the frozen transfer arm, then aggregate with bootstrap CIs
-python -m ctbench.run_benchmark --config configs/error_bars.yaml \
-    --mode select --task ctrate --model dale_ct_2s
-python -m ctbench.run_benchmark --config configs/error_bars.yaml \
-    --mode variance --task ctrate --model dale_ct_2s --seed 0
-python -m ctbench.run_benchmark --config configs/error_bars.yaml \
-    --mode frozen --model dale_ct_2s --seed 0
-python -m ctbench.run_benchmark --config configs/error_bars.yaml --mode aggregate
+config=configs/error_bars.yaml
+for task in ctrate rad_retrained; do
+    python -m ctbench.run_benchmark --config "$config" \
+        --mode select --task "$task" --model "$model"
+    for seed in 0 1 2 3 4; do
+        python -m ctbench.run_benchmark --config "$config" \
+            --mode variance --task "$task" --model "$model" --seed "$seed"
+    done
+done
+for seed in 0 1 2 3 4; do
+    python -m ctbench.run_benchmark --config "$config" \
+        --mode frozen --model "$model" --seed "$seed"
+done
+python -m ctbench.run_benchmark --config "$config" --mode aggregate
+python -m ctbench.export_results --aggregate "$CTBENCH_OUTPUT_ROOT/error_bars/aggregate" \
+    --per-run "$CTBENCH_OUTPUT_ROOT/error_bars/per_run" --models colipri=COLIPRI-CRM --check
 ```
+
+For other models replace `colipri=COLIPRI-CRM` with the corresponding
+key and table name, such as `ct_clip=CT-CLIP`, `merlin=Merlin` or `ct_fm=CT-FM`.
 
 Dense evaluation runs on the 414 ReXGroundingCT-annotated validation scans and
 needs its ground truth generated once, then per-model embeddings, then probes:

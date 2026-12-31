@@ -4,7 +4,8 @@
 # Drives ctbench/embed.py for the 6 benchmark models:
 #   rad_dino, dinov3, colipri, ct_clip, merlin, ct_fm
 #
-# Per-volume outputs: <output_root>/<model_key>/<split>/<base_name>.npz
+# Per-volume outputs: <root>/<model_key>/<split>/<base_name>.npz
+#   root = native_output_root for native_preproc, output_root otherwise.
 #   key "embeddings", shape (seq, embed_dim) float32 -> error_bars MIL probe.
 #
 # ALL PATHS below resolve through OmegaConf's oc.env resolver, so nothing in this
@@ -33,6 +34,7 @@
 mixed_precision: "bf16"
 
 output_root: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark
+native_output_root: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark_3d_native
 
 # --- Per-model overrides (merged onto BENCHMARK_SPECS by the loader) ---
 models:
@@ -79,6 +81,7 @@ models:
     processor_use_fast: true
 
   colipri:
+    native_preproc: true
     family: 3d_colipri
     weights: ${oc.env:CTBENCH_MODEL_ROOT,./benchmark_models}/colipri/model.safetensors
     embed_dim: 864                                   # raw backbone (projector->768 unused)
@@ -86,6 +89,7 @@ models:
     hu_clip: [-1000.0, 1000.0]
 
   ct_clip:
+    native_preproc: true
     family: 3d_ctclip
     weights: ${oc.env:CTBENCH_MODEL_ROOT,./benchmark_models}/CT-CHAT/CT-CLIP_v2.pt
     embed_dim: 512
@@ -94,6 +98,7 @@ models:
     pad_value: -1.0
 
   merlin:
+    native_preproc: true
     family: 3d_merlin
     # Loaded manually from this .pt by _load_merlin (no auto-download; offline).
     weights: ${oc.env:CTBENCH_MODEL_ROOT,./benchmark_models}/Merlin/i3_resnet_clinical_longformer_best_clip_04-02-2024_23-21-36_epoch_99.pt
@@ -102,6 +107,7 @@ models:
     hu_clip: [-1000.0, 1000.0]
 
   ct_fm:
+    native_preproc: true
     family: 3d_ctfm
     weights: ${oc.env:CTBENCH_MODEL_ROOT,./benchmark_models}/CT-FM/huggingface/pretrained_segresnet.torch
     embed_dim: 512
@@ -109,7 +115,6 @@ models:
     overlap: 0.625
     batch_size: 32
     hu_clip: [-1024.0, 2048.0]
-    max_tokens: 4096                                 # optional safety cap (variable patch count)
 
   # --- multimodal-ct master-log arms (region-vs-global) ---------------------------
   # Same Primus-M arch/extract path as colipri; only the checkpoint differs. Weights are
@@ -143,25 +148,34 @@ models:
     hu_clip: [-1000.0, 1000.0]
     pool: false
 
-# --- Splits (data source per split; output goes under output_root/<model>/<split>) ---
+# --- Split sources and geometry for the 3D volume classifiers ---
 splits:
   # File-indexed sources. CT-RATE is prepared once from the NIfTI distribution
   # (see ctbench.prepare_ctrate); RAD-ChestCT is read directly from its Zenodo
   # .npz files. Both give random access, so a re-run skips completed volumes
   # without reading them.
   ctrate_train:
+    geometry:
+      metadata_csv:
+        - "${oc.env:CTBENCH_DATA_ROOT,./data}/CT-RATE/dataset/metadata/train_metadata.csv"
     dataset_format: npy
     validation:
       data_dir: "${oc.env:CTBENCH_DATA_ROOT,./data}/CT-RATE_train_hu/"
       num_workers: 8
 
   ctrate_valid:
+    geometry:
+      metadata_csv:
+        - "${oc.env:CTBENCH_DATA_ROOT,./data}/CT-RATE/dataset/metadata/validation_metadata.csv"
     dataset_format: npy
     validation:
       data_dir: "${oc.env:CTBENCH_DATA_ROOT,./data}/CT-RATE_valid_hu/"
       num_workers: 8
 
   rad:
+    geometry:
+      code: IPL
+      spacing: [0.8, 0.8, 0.8]
     dataset_format: npy
     validation:
       data_dir: "${oc.env:CTBENCH_DATA_ROOT,./data}/RAD-ChestCT/"
@@ -171,6 +185,9 @@ splits:
   # have the shards. The pipeline decodes before applying the manifest filter,
   # so a resumed run re-reads every completed volume; prefer ctrate_train above.
   ctrate_train_webdataset:
+    geometry:
+      metadata_csv:
+        - "${oc.env:CTBENCH_DATA_ROOT,./data}/CT-RATE/dataset/metadata/train_metadata.csv"
     dataset_format: webdataset
     validation:
       tar_pattern: "${oc.env:CTBENCH_DATA_ROOT,./data}/CT-RATE_train_tar_ts_rex_final_2/*.tar"

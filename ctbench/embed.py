@@ -23,6 +23,8 @@ Usage:
 import os
 import sys
 import argparse
+import ast
+import csv
 import logging
 
 import numpy as np
@@ -65,7 +67,6 @@ def load_manifest(path, split):
     splits manifest (volume_id,dataset,experiment,role) filtered by `split`;
     anything else is a plain one-base-name-per-line file."""
     if path.endswith(".csv"):
-        import csv
         experiment, roles = SPLIT_MANIFEST_ROLES[split]
         names = set()
         with open(path) as f:
@@ -114,6 +115,41 @@ def build_dataset(split_cfg, manifest_basenames=None):
     return ds
 
 
+def load_geometry(split_cfg):
+    """Per-volume geometry for native preprocessing: base_name -> (axis code, spacing
+    in mm per stored axis), from the split's optional `geometry` block, else None.
+
+      geometry: {code: IPL, spacing: [0.8, 0.8, 0.8]}     fixed (RAD-ChestCT .npz)
+      geometry: {metadata_csv: [<train csv>, <valid csv>]}  CT-RATE .npy
+
+    CT-RATE .npy = NIfTI (LPS) transposed (2, 0, 1) -> SLP; a feet-first scan
+    (PatientPosition FF*) is stored S/I-reversed (NIfTI LPI) -> ILP. Spacing:
+    (ZSpacing, XYSpacing[0], XYSpacing[1]) from the metadata CSV."""
+    g = getattr(split_cfg, "geometry", None)
+    if g is None:
+        return None
+    if "metadata_csv" not in g:
+        code, spacing = str(g.code), tuple(float(v) for v in g.spacing)
+        return lambda base_name: (code, spacing)
+    table = {}
+    for path in g.metadata_csv:
+        with open(path, newline="") as f:
+            for row in csv.DictReader(f):
+                if not row["XYSpacing"].strip() or not row["ZSpacing"].strip():
+                    continue   # no spacing recorded: left out, so the volume fails loudly if requested
+                xy = ast.literal_eval(row["XYSpacing"])
+                code = "ILP" if row["PatientPosition"].strip().startswith("FF") else "SLP"
+                table[row["VolumeName"].replace(".nii.gz", "")] = (
+                    code, (float(row["ZSpacing"]), float(xy[0]), float(xy[1])))
+    return lambda base_name: table[base_name]   # KeyError: no metadata -> volume fails loudly
+
+
+def embedding_dir(config, model_key, split):
+    # A v2 cache can pass the shape check even though its spatial grid differs.
+    root = config.native_output_root if config.models[model_key].get("native_preproc") else config.output_root
+    return os.path.join(root, model_key, split)
+
+
 def exists_valid(path, embed_dim):
     """Resume support: a saved .npz counts as done iff it loads with key
     'embeddings' of shape (seq, embed_dim)."""
@@ -130,7 +166,7 @@ def exists_valid(path, embed_dim):
 
 
 @torch.no_grad()
-def run(model, spec, loader, accelerator, output_dir, embed_dim, limit=None):
+def run(model, spec, loader, accelerator, output_dir, embed_dim, limit=None, geometry_of=None):
     model.eval()
     os.makedirs(output_dir, exist_ok=True)
     n_done = n_skipped = 0
@@ -149,13 +185,16 @@ def run(model, spec, loader, accelerator, output_dir, embed_dim, limit=None):
         if raw_volume.ndim == 4 and raw_volume.shape[1] == 1:
             raw_volume = raw_volume[:, 0]  # (D, H, W)
 
+        geometry = geometry_of(base_name) if geometry_of is not None else None
         try:
             # autocast engages the config's mixed_precision ("bf16" on the full
             # production run); a no-op under "no" (fp32 smoke). Each _extract_* casts
             # to .float() before returning, so saved .npz is always fp32.
             with accelerator.autocast():
-                feats = extract_volume_features(model, spec, raw_volume, accelerator.device)
+                feats = extract_volume_features(model, spec, raw_volume, accelerator.device, geometry=geometry)
         except Exception as e:
+            if spec.get("native_preproc"):
+                raise RuntimeError(f"Native extraction failed for {base_name}") from e
             logger.error(f"[rank {accelerator.process_index}] {base_name} FAILED: {e}")
             continue
 
@@ -212,6 +251,9 @@ def main():
     embed_dim = spec["embed_dim"]
 
     split_cfg = config.splits[args.split]
+    geometry_of = load_geometry(split_cfg) if spec.get("native_preproc") else None
+    if spec.get("native_preproc") and geometry_of is None:
+        raise ValueError(f"Missing geometry for {args.model_key} on {args.split}")
 
     manifest_basenames = None
     if args.manifest:
@@ -228,8 +270,9 @@ def main():
     if getattr(split_cfg, "dataset_format", "npy") != "webdataset":
         loader = accelerator.prepare(loader)
 
-    output_dir = os.path.join(config.output_root, args.model_key, args.split)
-    run(model, spec, loader, accelerator, output_dir, embed_dim, limit=args.limit)
+    output_dir = embedding_dir(config, args.model_key, args.split)
+    run(model, spec, loader, accelerator, output_dir, embed_dim, limit=args.limit,
+        geometry_of=geometry_of)
 
 
 if __name__ == "__main__":

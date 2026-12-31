@@ -1,7 +1,7 @@
 """
 Benchmark CT Foundation Model Backbone Loader.
 
-Loads 6 frozen benchmark backbones and extracts per-volume token-sequence
+Loads frozen benchmark backbones and extracts per-volume token-sequence
 embeddings that drop straight into the error_bars MIL probe pipeline
 (ctbench/data/embeddings.py reads .npz key "embeddings" of shape
 (seq, D)):
@@ -16,15 +16,10 @@ embeddings that drop straight into the error_bars MIL probe pipeline
   - levljepa_ct_pooled : 3D Primus-M (our LeVLJEPA-CT)  pooled embed  -> (1, 768)
 
 Each model is loaded once (frozen, .eval()) and cached for reuse across
-volumes. Native per-model preprocessing is applied INSIDE
-extract_volume_features -- NO DALE-CT body-crop. Only CT-FM natively
-foreground-crops; the others are full-FOV.
-
-3D volumes arrive as raw-HU (D, H, W) arrays with no affine/spacing sidecar
-(the .npy / WebDataset sources carry no metadata). Per the plan's documented
-approximation, spacing resampling is replaced by a direct resize to each
-model's native input shape; this is smoke-test-gated. Axis order is fed as
-(1, 1, D, H, W).
+volumes. For the four 3D volume classifiers, the benchmark config sets
+native_preproc and supplies the stored axis directions and voxel spacing.
+The original dense localization protocol still uses its full-volume grid
+so that tokens align with the corresponding ground truth.
 
 Usage:
     from ctbench.backbones.loader import load_benchmark_model, extract_volume_features
@@ -242,7 +237,7 @@ BENCHMARK_SPECS = {
         "overlap": 0.625,
         "batch_size": 32,
         "hu_clip": [-1024.0, 2048.0],
-        "max_tokens": 4096,                               # optional safety cap (variable patch count)
+        "max_tokens": 4096,                               # historical resize path only
         "display_name": "CT-FM",
     },
     "tap_ct_2_5d": {
@@ -384,6 +379,77 @@ def _foreground_crop(vol, thr=0.0):
         return vol
     ds, hs, ws = torch.where(mask)
     return vol[ds.min():ds.max() + 1, hs.min():hs.max() + 1, ws.min():ws.max() + 1]
+
+
+_OPPOSITE = {"R": "L", "L": "R", "A": "P", "P": "A", "S": "I", "I": "S"}
+HU_RANGE = (-1024.0, 3071.0)      # clipped first so CT-RATE's -8192 fill cannot bleed
+
+
+def _reorient(vol, spacing, src, dst):
+    """Permute/flip a 3-axis tensor from axis code `src` to `dst`; returns (vol, spacing)."""
+    perm, flips = [], []
+    for want in dst:
+        hit = [a for a, c in enumerate(src) if c in (want, _OPPOSITE[want])]
+        if len(hit) != 1:
+            raise ValueError(f"cannot map axis code {src} onto {dst}")
+        perm.append(hit[0])
+        flips.append(src[hit[0]] != want)
+    vol = vol.permute(*perm)
+    dims = [i for i, f in enumerate(flips) if f]
+    if dims:
+        vol = torch.flip(vol, dims)
+    return vol.contiguous(), tuple(float(spacing[a]) for a in perm)
+
+
+def _resample_to_spacing(vol, spacing, target):
+    """Separable linear resampling to `target` mm per axis, keeping the physical
+    center (no anti-aliasing, as TorchIO Resample / MONAI Spacing). Output size
+    per axis is round(n * s / t)."""
+    x = vol
+    for ax in range(3):
+        n = x.shape[ax]
+        n_out = max(1, int(np.floor(n * spacing[ax] / target[ax] + 0.5)))
+        if n == 1:
+            x = x.index_select(ax, torch.zeros(n_out, dtype=torch.long, device=x.device))
+            continue
+        step = target[ax] / spacing[ax]
+        u = (n - 1) / 2.0 - (n_out - 1) / 2.0 * step + step * torch.arange(
+            n_out, dtype=torch.float64, device=x.device)
+        u = u.clamp(0.0, n - 1.0)
+        i0 = torch.floor(u).long().clamp(max=n - 2)
+        shape = [1, 1, 1]
+        shape[ax] = n_out
+        w = (u - i0).to(x.dtype).reshape(shape)
+        a = x.index_select(ax, i0)
+        x = a + (x.index_select(ax, i0 + 1) - a) * w
+    return x.contiguous()
+
+
+def _center_crop_or_pad(vol, target, fill, split):
+    """Centered crop/pad to `target`. With d = |n - t| voxels to remove or add,
+    split="torchio" (TorchIO CropOrPad) puts ceil(d/2) at the start;
+    split="floor" (MONAI SpatialPad + CenterSpatialCrop, CT-CLIP) floor(d/2)."""
+    out = torch.full(tuple(target), float(fill), dtype=vol.dtype, device=vol.device)
+    src, dst = [], []
+    for n, t in zip(vol.shape, target):
+        d = abs(n - t)
+        k = (d + 1) // 2 if split == "torchio" else d // 2
+        if n >= t:
+            src.append(slice(k, k + t)); dst.append(slice(0, t))
+        else:
+            src.append(slice(0, n)); dst.append(slice(k, k + n))
+    out[tuple(dst)] = vol[tuple(src)]
+    return out
+
+
+def _native_volume(volume_hu, geometry, code, device, clip=HU_RANGE):
+    """Raw-HU stored volume -> HU tensor on `device` in axis code `code`, plus its spacing."""
+    src_code, spacing = geometry
+    if len(spacing) != 3 or not all(np.isfinite(v) and v > 0 for v in spacing):
+        raise ValueError(f"Invalid voxel spacing: {spacing}")
+    vol = _as_tensor(volume_hu).to(device)
+    vol = torch.clamp(vol, *clip)
+    return _reorient(vol, spacing, src_code, code)
 
 
 def _flatten_tokens(emb, embed_dim):
@@ -734,7 +800,9 @@ def _load_ctfm(spec):
         blocks_down=(1, 2, 2, 4, 4),
         head_module=lambda x: F.adaptive_avg_pool3d(x[-1], 1).flatten(start_dim=1),  # 1 token/patch
     )
-    model.load_state_dict(weights, strict=False)
+    missing, unexpected = model.load_state_dict(weights, strict=False)
+    print(f"[CT-FM] load_state_dict: {len(missing)} missing {sorted(missing)[:5]}, "
+          f"{len(unexpected)} unexpected {sorted(unexpected)[:5]}")
     return model
 
 
@@ -1060,7 +1128,87 @@ def _extract_ctfm(model, spec, volume_hu, device):
     return feats.numpy().astype(np.float32)
 
 
-def extract_volume_features(model, spec, volume_hu, device):
+def _colipri_native_input(volume_hu, geometry, device):
+    # colipri 0.1.2+ processor (configs/config.yaml orientation RAS; image_transform
+    # default.yaml): ToOrientation(RAS) -> Resample(2 mm, linear) -> Clamp(-1000, 1000)
+    # -> RescaleIntensity([-1, 1]) -> CropOrPad(192, padding_mode="minimum": the
+    # minimum after scaling; TorchIO puts the odd voxel at the start). colipri
+    # 0.1.0/0.1.1 used SAR; the "SAR+" in its model card predates that fix.
+    vol, sp = _native_volume(volume_hu, geometry, "RAS", device)
+    vol = _resample_to_spacing(vol, sp, (2.0, 2.0, 2.0))
+    vol = torch.clamp(vol, -1000.0, 1000.0) / 1000.0
+    vol = _center_crop_or_pad(vol, (192, 192, 192), float(vol.min()), "torchio")
+    return vol[None, None]
+
+
+def _ctclip_native_input(volume_hu, geometry, device):
+    # CT-CLIP a2a155c data_inference_nii.py:97-161 (the zero-shot loader): clip
+    # [-1000, 1000] -> trilinear F.interpolate to (1.5, 0.75, 0.75) mm on (S, L, P),
+    # size int(n * s / t) -> /1000 -> center crop/pad (floor split) to (240, 480, 480),
+    # pad -1. The official loader keeps the file order; here every volume is put in
+    # CT-RATE's head-first order SLP (feet-first CT-RATE and RAD-ChestCT reoriented).
+    vol, sp = _native_volume(volume_hu, geometry, "SLP", device, clip=(-1000.0, 1000.0))
+    tgt = (1.5, 0.75, 0.75)
+    size = tuple(int(n * s / t) for n, s, t in zip(vol.shape, sp, tgt))
+    vol = F.interpolate(vol[None, None], size=size, mode="trilinear", align_corners=False)[0, 0]
+    vol = vol / 1000.0
+    vol = _center_crop_or_pad(vol, (240, 480, 480), -1.0, "floor")
+    return vol[None, None]
+
+
+def _merlin_native_input(volume_hu, geometry, device):
+    # Merlin e1552df merlin/data/monai_transforms.py:13-29: Orientationd(RAS) ->
+    # Spacingd(1.5, 1.5, 3) -> ScaleIntensityRanged(-1000, 1000 -> 0, 1, clip) ->
+    # SpatialPadd(224, 224, 160; symmetric, 0) -> CenterSpatialCropd (floor split).
+    # Input (B, 1, 224, 224, 160): S last, the i3_resnet temporal axis.
+    vol, sp = _native_volume(volume_hu, geometry, "RAS", device)
+    vol = _resample_to_spacing(vol, sp, (1.5, 1.5, 3.0))
+    vol = (torch.clamp(vol, -1000.0, 1000.0) + 1000.0) / 2000.0
+    vol = _center_crop_or_pad(vol, (224, 224, 160), 0.0, "floor")
+    return vol[None, None]
+
+
+def _ctfm_native_input(volume_hu, geometry, device):
+    # CT-FM f58c89a7 scripts/3d_mir_generate_embeddings.py and feature_extractor.py
+    # (as the pretraining config): Orientation(SPL) -> Spacing(3, 1, 1) ->
+    # CropForeground(HU > 0, before scaling) -> ScaleIntensityRange(-1024, 2048 -> 0, 1,
+    # clip). The caller cuts (24, 128, 128) windows at the spec's overlap.
+    vol, sp = _native_volume(volume_hu, geometry, "SPL", device)
+    vol = _resample_to_spacing(vol, sp, (3.0, 1.0, 1.0))
+    vol = _foreground_crop(vol, 0.0)
+    vol = (torch.clamp(vol, -1024.0, 2048.0) + 1024.0) / 3072.0
+    return vol[None, None]
+
+
+def _extract_native(model, spec, volume_hu, geometry, device):
+    """Native-preprocessing forward for the four 3D comparators."""
+    family = spec["family"]
+    with torch.no_grad():
+        if family == "3d_colipri":
+            x = _colipri_native_input(volume_hu, geometry, device)
+            emb = model.encode_image(x, project=False, pool=False, normalize=False)
+            return _flatten_tokens(emb, spec["embed_dim"]).float().cpu().numpy().astype(np.float32)
+        if family == "3d_ctclip":
+            x = _ctclip_native_input(volume_hu, geometry, device)
+            tokens = model(x, return_encoded_tokens=True)   # post-VQ, as CT-CLIP's own image path
+            return _flatten_tokens(tokens, spec["embed_dim"]).float().cpu().numpy().astype(np.float32)
+        if family == "3d_merlin":
+            out = model(_merlin_native_input(volume_hu, geometry, device))
+            emb = out[0] if isinstance(out, (tuple, list)) else out
+            return emb.reshape(-1, spec["embed_dim"]).float().cpu().numpy().astype(np.float32)
+        if family == "3d_ctfm":
+            from monai.inferers import SlidingWindowSplitter
+            x = _ctfm_native_input(volume_hu, geometry, device)
+            splitter = SlidingWindowSplitter(spec["patch_size"], spec["overlap"])
+            patches = [(p[0] if isinstance(p, (tuple, list)) else p) for p in splitter(x)]
+            feats, bs = [], spec["batch_size"]
+            for i in range(0, len(patches), bs):            # every window: no token cap
+                feats.append(model(torch.cat(patches[i:i + bs], dim=0)).float().cpu())
+            return torch.cat(feats, dim=0).numpy().astype(np.float32)
+    raise ValueError(f"native_preproc is not implemented for family {family}")
+
+
+def extract_volume_features(model, spec, volume_hu, device, geometry=None):
     """Run a frozen benchmark backbone on one raw-HU volume -> (seq, D) float32.
 
     Args:
@@ -1068,13 +1216,19 @@ def extract_volume_features(model, spec, volume_hu, device):
         spec: the spec dict returned by load_benchmark_model.
         volume_hu: raw-HU volume, shape (D, H, W) (numpy or torch).
         device: torch device for the forward pass.
+        geometry: (axis code, spacing in mm per stored axis) for native preprocessing.
 
     Returns:
         np.ndarray of shape (seq, embed_dim), float32 -- the per-volume token
         bag consumed by the error_bars MIL probe.
     """
     family = spec["family"]
-    if family == "2d_hf":
+    if spec.get("native_preproc"):
+        # geometry: (axis code, spacing in mm per stored axis) from the data loader.
+        if geometry is None:
+            raise ValueError(f"[{spec['display_name']}] native_preproc needs the volume geometry")
+        feats = _extract_native(model, spec, volume_hu, geometry, device)
+    elif family == "2d_hf":
         feats = _extract_2d_hf(model, spec, volume_hu, device)
     elif family == "2d_cls":
         feats = _extract_2d_cls(model, spec, volume_hu, device)

@@ -47,7 +47,8 @@ data:
 
 models:
   # Every entry points at the per-volume CLS/token bags written by
-  # `python -m ctbench.embed` (<CTBENCH_FEATURES_ROOT>/benchmark/<key>/<split>).
+  # `python -m ctbench.embed` under CTBENCH_FEATURES_ROOT. The four revised
+  # 3D comparisons use benchmark_3d_native to isolate the old cache.
   # Extract with `--manifest splits/splits.csv` so each dir holds exactly the
   # volumes of the benchmark's fixed splits. 2D models (per-slice CLS,
   # dim 1024/768) need no `input_dim`; heterogeneous 3D models carry their own,
@@ -126,24 +127,24 @@ models:
   # CT-FM = N_patches, Merlin = pooled 1 token) ---
   colipri:
     input_dim: 864
-    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/colipri/ctrate_train
-    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/colipri/ctrate_valid
-    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/colipri/rad
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark_3d_native/colipri/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark_3d_native/colipri/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark_3d_native/colipri/rad
   ct_clip:
     input_dim: 512
-    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/ct_clip/ctrate_train
-    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/ct_clip/ctrate_valid
-    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/ct_clip/rad
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark_3d_native/ct_clip/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark_3d_native/ct_clip/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark_3d_native/ct_clip/rad
   merlin:
     input_dim: 2048
-    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/merlin/ctrate_train
-    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/merlin/ctrate_valid
-    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/merlin/rad
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark_3d_native/merlin/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark_3d_native/merlin/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark_3d_native/merlin/rad
   ct_fm:
     input_dim: 512
-    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/ct_fm/ctrate_train
-    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/ct_fm/ctrate_valid
-    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark/ct_fm/rad
+    ctrate_train: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark_3d_native/ct_fm/ctrate_train
+    ctrate_valid: ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark_3d_native/ct_fm/ctrate_valid
+    rad:          ${oc.env:CTBENCH_FEATURES_ROOT,./embeddings}/benchmark_3d_native/ct_fm/rad
 
 experiment:
   # FIXED split seed for the 1000-patient CT-RATE validation draw — identical

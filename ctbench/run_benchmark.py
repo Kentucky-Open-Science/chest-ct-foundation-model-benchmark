@@ -55,9 +55,9 @@ DISCLOSURE = ("Configuration (LR, pooling) selected on the single-seed (seed-42)
               "validation split; variance reported over 5 seeds of that fixed "
               "config, with per-class F1 thresholds re-optimized on validation "
               "per seed.")
-BASELINE_CAVEAT = ("3D baselines (COLIPRI et al.) are taken from their papers as "
-                   "point estimates with no per-scan predictions, so comparisons "
-                   "are 'our CI vs. their point estimate', not paired.")
+BASELINE_CAVEAT = ("The 3D encoders use the same probe protocol and test splits "
+                   "as the 2D encoders. Use ctbench.paired_tests with the saved "
+                   "predictions for the prespecified pairs and added comparisons.")
 
 
 # --------------------------------------------------------------------------- #
